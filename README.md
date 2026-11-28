@@ -1,0 +1,89 @@
+# Histórico de manobras – berços do TABG (Praticagem RJ)
+
+Coleta automática, a cada 30 minutos via GitHub Actions, das manobras publicadas em
+<https://praticagem-rj.com.br/> com origem ou destino nos berços **PS-1, PS-2, PP-1 e PP-2**
+(Baía de Guanabara). Os dados ficam em CSV dentro do próprio repositório.
+
+## Arquivos gerados
+
+| Arquivo | Conteúdo |
+|---|---|
+| `data/observacoes.csv` | Log bruto: cada leitura de cada manobra ligada a um berço monitorado. |
+| `data/manobras.csv` | Uma linha por manobra, com a situação final, o motivo e o horário mais recente publicado. |
+| `data/alteracoes.csv` | Trilha de auditoria: reprogramações, trocas de berço, saída e retorno à lista, mudanças de dados. |
+| `data/ocupacao_bercos.csv` | Períodos de atracação por berço: navio, entrada, saída e horas atracado. |
+| `data/situacao_bercos.csv` | Foto atual de cada berço: livre/ocupado, navio, saída prevista, próxima entrada. |
+
+## Regras aplicadas (valem para qualquer berço monitorado)
+
+**Manobras**
+- A mesma manobra é reconhecida por **navio (IMO) + movimento (M) + berço**.
+- Se o horário muda, **vale sempre a publicação mais recente**, tenha atrasado ou antecipado.
+  `pob_inicial` guarda o primeiro horário publicado e `n_reprogramacoes` conta as mudanças.
+- Se o mesmo navio e movimento aparecem com outro berço e a publicação anterior sumiu,
+  é **troca de berço** da mesma manobra.
+- Um navio só sai da lista após 2 leituras seguidas sem aparecer (`LEITURAS_AUSENTE`).
+  Isso evita falsos encerramentos por falha momentânea do site.
+
+**Berços: um navio por vez**
+- Manobra com **Para = berço** (E, ou M vindo de outro berço) **ocupa** o berço.
+  Manobra com **De = berço** (S, ou M para outro berço) **libera** o berço.
+- Os eventos de cada berço são ordenados pelo POB e percorridos em sequência:
+  - entrada → saída do mesmo navio: `realizada (confirmada pela saída)`;
+  - **nova entrada de outro navio sem a saída do anterior**: o anterior fica
+    `não realizada – troca de navio`, com `substituida_por` e `substitui` preenchidos;
+  - saída sem entrada registrada antes: o navio já estava atracado quando a coleta começou.
+- Uma manobra que sai da lista **antes** do POB fica `cancelada (provável)` e não ocupa o berço.
+  Se voltar à lista em até 48 h, é reaberta.
+- A linha do tempo é **recalculada do zero a cada execução**. Uma informação que chega
+  depois (ex.: a saída do navio anterior publicada mais tarde) corrige as conclusões anteriores.
+
+## Como colocar no ar (≈10 min)
+
+1. Crie um repositório no GitHub (ex.: `historico-bercos-tabg`).
+   - **Privado:** 2.000 min/mês grátis de Actions. A coleta a cada 30 min usa ~1.450 min/mês, então cabe.
+   - **Público:** minutos ilimitados, mas os dados ficam visíveis para qualquer pessoa.
+2. Envie estes arquivos (pelo site: *Add file → Upload files*, arrastando a pasta inteira,
+   incluindo `.github/`), ou pelo terminal:
+   ```bash
+   git init && git add . && git commit -m "Coletor inicial"
+   git branch -M main
+   git remote add origin https://github.com/SEU_USUARIO/historico-bercos-tabg.git
+   git push -u origin main
+   ```
+3. No repositório: **Settings → Actions → General → Workflow permissions →
+   "Read and write permissions"** → Save.
+4. Aba **Actions → Coleta Praticagem RJ → Run workflow** para testar na hora.
+   Depois disso, roda sozinho a cada 30 min.
+
+## Ajustes
+
+- **Berços/área:** variáveis `BERCOS` e `AREAS` em `.github/workflows/coleta.yml`.
+  - `BERCOS: "*"` monitora todos os berços da área. Nesse caso, ajuste `NAO_BERCOS`
+    com os códigos de locais que não são berço (fundeio, barra etc.).
+  - `AREAS: ""` aceita qualquer área.
+- **Frequência:** linha `cron`. O GitHub atrasa ou pula execuções em horários de pico,
+  então espere intervalos irregulares. A cada 15 min (`7,22,37,52 * * * *`) só cabe
+  nos minutos grátis em repositório público.
+
+## Quando algo der errado
+
+- Se o site mudar de layout ou bloquear o acesso, a execução fica **vermelha** e o GitHub
+  manda e-mail. O HTML recebido fica no artefato `debug-pagina` da execução
+  (Actions → execução → Artifacts), útil para ajustar o parser.
+- Em repositórios **públicos**, o GitHub desativa agendamentos após 60 dias sem atividade
+  no repositório. Se isso acontecer, reative em Actions.
+
+## Rodar localmente
+
+```bash
+pip install -r requirements.txt pytest
+python -m pytest -q      # testes com HTML de exemplo
+python coletor.py        # coleta real
+```
+
+## Uso responsável
+
+São dados públicos, lidos uma vez a cada 30 min com um User-Agent identificado. Antes de
+usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticagem
+(atalaiario@praticagem-rj.org.br) e com TI/Segurança.

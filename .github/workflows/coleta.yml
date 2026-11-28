@@ -1,0 +1,60 @@
+name: Coleta Praticagem RJ
+
+on:
+  schedule:
+    # A cada 30 min (horário UTC; minutos 07 e 37 para fugir do pico das :00)
+    - cron: "7,37 * * * *"
+  workflow_dispatch: {}   # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coleta-praticagem
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Coletar
+        env:
+          BERCOS: "PS-1,PS-2,PP-1,PP-2"   # ou "*" para todos os berços da área
+          AREAS: "GUANABARA"
+          NAO_BERCOS: "FUND,FUNDEIO,FUNDEADOURO,BARRA,MAR,AREA,ESPERA"
+          LEITURAS_AUSENTE: "2"
+        run: python coletor.py
+
+      - name: Guardar HTML para diagnóstico (só se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-pagina
+          path: debug/
+          retention-days: 7
+
+      - name: Salvar histórico no repositório
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Sem alterações."
+            exit 0
+          fi
+          git commit -m "Coleta $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+          for i in 1 2 3; do
+            git pull --rebase --quiet && git push && break
+            sleep 5
+          done
