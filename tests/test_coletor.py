@@ -229,3 +229,17 @@ def test_linha_do_tempo_da_barra(arquivos):
     p = le(15, "BARRA ABERTA")                                      # sem "desde"
     assert p[1]["fim"].startswith("2026-11-28T15:00")
     assert p[2]["situacao"] == "ABERTA" and p[2]["fim"] == ""
+
+
+def test_status_da_barra_com_tabela_aninhada():
+    # Como no site: a linha da área ENVOLVE a tabela de manobras
+    html = ("<html><body><table><tr><td>BAÍA DE GUANABARA</td>"
+            "<td>BARRA RESTRITA DESDE 28/11/2026 06:23 Canal Varrido fechado para saídas noturnas"
+            "<table>" + CAB + linha("28/11 17:00", "MSC DOMITILLE", "E", "TECONT3", "FUND") +
+            "</table></td></tr></table></body></html>")
+    areas = coletor.extrair_status_areas(html)
+    st = coletor.interpretar_barra(areas[0]["texto"])
+    assert st["detalhes"] == "Canal Varrido fechado para saídas noturnas"
+    t = datetime(2026, 11, 28, 18, 0, tzinfo=coletor.TZ)
+    obs, _ = coletor.extrair_manobras(html.replace("TECONT3", "PP-1"), t)
+    assert "MSC" not in obs[0]["status_area"]
