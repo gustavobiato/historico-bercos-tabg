@@ -1,0 +1,185 @@
+"""Testes com HTML sintético no formato observado no site. Rodar: python -m pytest -q"""
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import coletor  # noqa: E402
+
+CAB = ("<tr><th>POB</th><th>Navio</th><th>Cal</th><th>LOA</th><th>Boca</th><th>DWT</th>"
+       "<th>GT</th><th>M</th><th>De</th><th>BD</th><th>Canal</th><th>Para</th><th>BD</th>"
+       "<th>CTB</th><th>RB</th><th>EMP.RB</th><th>Agência</th></tr>")
+IMOS = {"NORDIC RIO": "9351799", "CAP SANTOS": "9400000", "MSC DOMITILLE": "9720201",
+        "OUTRO": "9000000", "STENA": "9500000"}
+
+
+def linha(pob, navio, m, de, para, rb="2"):
+    return (f"<tr><td>{pob}</td><td>{navio}<div>IMO {IMOS[navio]} | MMSI 710003840</div></td>"
+            f"<td>8,40</td><td>182,47</td><td>25,20</td><td>23821</td><td>18017</td><td>{m}</td>"
+            f"<td>{de}</td><td>BE</td><td></td><td>{para}</td><td>BB</td><td></td><td>{rb}</td>"
+            f"<td>SAAM</td><td>WIL</td></tr>")
+
+
+def pagina(*linhas_gb, linhas_sep=()):
+    return ("<html><body><table>"
+            "<tr><td>BAÍA DE GUANABARA</td><td>BARRA RESTRITA DESDE 28/11/2026 06:23</td></tr>"
+            + CAB + "".join(linhas_gb) +
+            "<tr><td>BAÍA DE SEPETIBA</td><td></td></tr>" + CAB + "".join(linhas_sep) +
+            "</table></body></html>")
+
+
+@pytest.fixture(autouse=True)
+def arquivos(tmp_path, monkeypatch):
+    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO"):
+        orig = getattr(coletor, f"ARQ_{nome}")
+        monkeypatch.setattr(coletor, f"ARQ_{nome}", tmp_path / orig.name)
+    return tmp_path
+
+
+def ler(quando, *linhas_gb):
+    """Simula uma leitura em 'dd/mm hh:mm' (2026) e consolida."""
+    d, h = quando.split()
+    t = datetime(2026, int(d[3:5]), int(d[:2]), int(h[:2]), int(h[3:]), tzinfo=coletor.TZ)
+    obs, n = coletor.extrair_manobras(pagina(*linhas_gb), t)
+    assert n == 2
+    coletor.acrescentar_observacoes(obs)
+    return {m["id"]: m for m in coletor.consolidar(obs, t)}
+
+
+def por_navio(man, navio, mov):
+    return next(m for m in man.values() if m["navio"] == navio and m["movimento"] == mov)
+
+
+def csv(arquivos, nome):
+    return coletor.ler_csv(arquivos / nome)
+
+
+# ---------------------------------------------------------------- extração
+def test_extracao_e_filtro():
+    t = datetime(2026, 11, 28, 18, 0, tzinfo=coletor.TZ)
+    obs, _ = coletor.extrair_manobras(pagina(
+        linha("28/11 17:00", "MSC DOMITILLE", "E", "TECONT3", "FUND"),
+        linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP 1"),
+        linhas_sep=[linha("28/11 20:00", "OUTRO", "E", "FUND", "PP-1")]), t)
+    assert [o["navio"] for o in obs] == ["NORDIC RIO"]   # Sepetiba fica de fora
+    o = obs[0]
+    assert o["berco_entrada"] == "PP-1" and o["berco_saida"] == ""
+    assert o["imo"] == "9351799" and o["bd_para"] == "BB"
+    assert o["pob_iso"].startswith("2026-11-28T19:00")
+
+
+def test_todos_os_bercos(monkeypatch):
+    monkeypatch.setattr(coletor, "TODOS_BERCOS", True)
+    t = datetime(2026, 11, 28, 18, 0, tzinfo=coletor.TZ)
+    obs, _ = coletor.extrair_manobras(pagina(
+        linha("28/11 17:00", "MSC DOMITILLE", "S", "TECONT3", "BARRA")), t)
+    assert obs[0]["berco_saida"] == "TECONT3" and obs[0]["berco_entrada"] == ""
+
+
+# ---------------------------------------------------------------- horários
+def test_vale_o_horario_mais_recente():
+    ler("28/11 12:00", linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP-1"))
+    ler("28/11 12:30", linha("28/11 22:00", "NORDIC RIO", "E", "FUND", "PP-1"))  # atrasou
+    man = ler("28/11 13:00", linha("28/11 16:00", "NORDIC RIO", "E", "FUND", "PP-1"))  # antecipou
+    assert len(man) == 1
+    m = por_navio(man, "NORDIC RIO", "E")
+    assert m["pob_inicial"].startswith("2026-11-28T19:00")
+    assert m["pob_final"].startswith("2026-11-28T16:00")
+    assert m["n_reprogramacoes"] == "2"
+
+
+def test_horario_muito_diferente_continua_mesma_manobra():
+    ler("28/11 12:00", linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP-1"))
+    man = ler("28/11 12:30", linha("02/12 08:00", "NORDIC RIO", "E", "FUND", "PP-1"))
+    assert len(man) == 1
+
+
+def test_troca_de_berco_do_mesmo_navio(arquivos):
+    ler("28/11 12:00", linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP-1"))
+    man = ler("28/11 12:30", linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PS-2"))
+    assert len(man) == 1
+    assert por_navio(man, "NORDIC RIO", "E")["berco_entrada"] == "PS-2"
+    assert "troca de berço" in [a["tipo"] for a in csv(arquivos, "alteracoes.csv")]
+
+
+# ---------------------------------------------------------------- berços
+def test_entrada_e_saida_confirmam_atracacao(arquivos):
+    e = linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP-1")
+    ler("28/11 18:00", e)
+    ler("28/11 19:30")
+    ler("28/11 20:00")                                   # entrada saiu da lista
+    s = linha("30/11 08:00", "NORDIC RIO", "S", "PP-1", "BARRA")
+    man = ler("29/11 10:00", s)
+    assert por_navio(man, "NORDIC RIO", "E")["situacao"] == coletor.REALIZADA_CONFIRMADA
+    oc = csv(arquivos, "ocupacao_bercos.csv")
+    assert len(oc) == 1 and oc[0]["berco"] == "PP-1" and oc[0]["horas_atracado"] == "37.0"
+    sit = {s["berco"]: s for s in csv(arquivos, "situacao_bercos.csv")}
+    assert sit["PP-1"]["status"] == "ocupado" and sit["PP-1"]["navio"] == "NORDIC RIO"
+
+
+def test_nova_entrada_sem_saida_e_troca_de_navio(arquivos):
+    ler("28/11 10:00", linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP-1"))
+    man = ler("28/11 10:30",
+              linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP-1"),
+              linha("28/11 21:00", "CAP SANTOS", "E", "FUND", "PP-1"))
+    x, y = por_navio(man, "NORDIC RIO", "E"), por_navio(man, "CAP SANTOS", "E")
+    assert x["situacao"] == coletor.TROCA_NAVIO and x["substituida_por"] == "CAP SANTOS"
+    assert y["substitui"] == "NORDIC RIO"
+    oc = csv(arquivos, "ocupacao_bercos.csv")
+    assert [p["navio"] for p in oc] == ["CAP SANTOS"]    # só um navio no berço
+
+
+def test_saida_que_chega_depois_corrige_a_conclusao():
+    e = linha("28/11 12:00", "NORDIC RIO", "E", "FUND", "PP-1")
+    ler("28/11 10:00", e); ler("28/11 11:30", e)
+    ler("28/11 12:30")
+    ler("28/11 13:00")                                   # NORDIC entrou
+    man = ler("28/11 14:00", linha("29/11 10:00", "CAP SANTOS", "E", "FUND", "PP-1"))
+    assert por_navio(man, "NORDIC RIO", "E")["situacao"] == coletor.TROCA_NAVIO
+    # A saída do NORDIC é publicada depois: o histórico é recalculado
+    man = ler("28/11 15:00",
+              linha("29/11 08:00", "NORDIC RIO", "S", "PP-1", "BARRA"),
+              linha("29/11 10:00", "CAP SANTOS", "E", "FUND", "PP-1"))
+    assert por_navio(man, "NORDIC RIO", "E")["situacao"] == coletor.REALIZADA_CONFIRMADA
+    assert por_navio(man, "CAP SANTOS", "E")["substitui"] == ""
+
+
+def test_mudanca_entre_bercos(arquivos):
+    e = linha("28/11 12:00", "NORDIC RIO", "E", "FUND", "PP-1")
+    ler("28/11 10:00", e); ler("28/11 11:30", e)
+    ler("28/11 12:30"); ler("28/11 13:00")
+    ler("29/11 09:00", linha("29/11 10:00", "NORDIC RIO", "M", "PP-1", "PS-2"))
+    oc = {p["berco"]: p for p in csv(arquivos, "ocupacao_bercos.csv")}
+    assert oc["PP-1"]["saida_pob"].startswith("2026-11-29T10:00")
+    assert oc["PS-2"]["entrada_pob"].startswith("2026-11-29T10:00")
+
+
+def test_navio_ja_atracado_antes_da_coleta(arquivos):
+    ler("28/11 10:00", linha("28/11 15:00", "STENA", "S", "PS-1", "BARRA"))
+    oc = csv(arquivos, "ocupacao_bercos.csv")
+    assert oc[0]["navio"] == "STENA" and "antes do início" in oc[0]["observacao"]
+
+
+# ---------------------------------------------------------------- lista
+def test_oscilacao_nao_encerra():
+    l = linha("28/11 23:00", "NORDIC RIO", "E", "FUND", "PP-1")
+    ler("28/11 18:00", l)
+    man = ler("28/11 18:30")                             # sumiu 1 vez
+    assert por_navio(man, "NORDIC RIO", "E")["situacao_lista"] == coletor.NA_LISTA
+
+
+def test_cancelada_e_reaberta():
+    l = linha("28/11 22:00", "NORDIC RIO", "E", "FUND", "PP-1")
+    ler("28/11 14:00", l); ler("28/11 14:30")
+    man = ler("28/11 15:00")
+    assert por_navio(man, "NORDIC RIO", "E")["situacao"] == coletor.CANCELADA
+    man = ler("28/11 16:00", linha("29/11 03:00", "NORDIC RIO", "E", "FUND", "PP-1"))
+    assert len(man) == 1
+    assert por_navio(man, "NORDIC RIO", "E")["situacao"] == coletor.PROGRAMADA
+
+
+def test_virada_de_ano():
+    ref = datetime(2026, 12, 31, 23, 0, tzinfo=coletor.TZ)
+    assert coletor.pob_para_datetime("01/01 02:00", ref).year == 2027
