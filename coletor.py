@@ -194,6 +194,20 @@ def texto_com_atributos(tag) -> str:
     return limpa(" ".join(partes))
 
 
+def texto_proprio(tr) -> str:
+    """Texto da linha SEM as tabelas aninhadas dentro dela.
+
+    No site, a linha de cabeçalho de cada área envolve a tabela de manobras;
+    sem isso o status da barra viria com todos os navios da área junto.
+    """
+    copia = BeautifulSoup(str(tr), "html.parser")
+    for t in copia.find_all("table"):
+        t.decompose()
+    texto = limpa(copia.get_text(" "))
+    # Segurança extra: corta no cabeçalho da tabela de manobras, se vier junto
+    return re.split(r"\s+POB\s+Navio\b", texto, maxsplit=1)[0].strip()
+
+
 def nomes_cabecalho(cels) -> list[str]:
     nomes, anterior = [], ""
     for c in cels:
@@ -245,7 +259,7 @@ def extrair_manobras(html: str, lido_em: datetime) -> tuple[list[dict], int]:
         m_area = RE_AREA.match(texto_linha.upper())
         if m_area and not RE_POB.match(primeira):
             area = limpa(m_area.group(1))
-            status_area = limpa(texto_linha[len(m_area.group(1)):])
+            status_area = limpa(texto_proprio(tr)[len(m_area.group(1)):])
             cabecalho = None
             continue
 
@@ -564,24 +578,24 @@ def consolidar(obs: list[dict], lido_em: datetime) -> list[dict]:
 def extrair_status_areas(html: str) -> list[dict]:
     """Linha de status de cada área: 'BARRA RESTRITA DESDE 28/11/2026 06:23 ...'."""
     soup = BeautifulSoup(html, "html.parser")
-    areas, vistas = [], set()
+    por_area: dict[str, str] = {}
     for tr in soup.find_all("tr"):
         cels = tr.find_all(["td", "th"], recursive=False)
         if not cels or RE_POB.match(limpa(cels[0].get_text(" "))):
             continue
-        texto = limpa(tr.get_text(" "))
+        texto = texto_proprio(tr)
         m = RE_AREA.match(texto.upper())
         if not m:
             continue
         area = limpa(m.group(1))
-        if area in vistas:
-            continue
         if AREAS_ALVO and not any(sem_acento(a).upper() in sem_acento(area).upper()
                                   for a in AREAS_ALVO):
             continue
-        vistas.add(area)
-        areas.append(dict(area=area, texto=limpa(texto[len(m.group(1)):])))
-    return areas
+        status = limpa(texto[len(m.group(1)):])
+        # Se a área aparecer em mais de uma linha (aninhamento), fica a mais enxuta
+        if area not in por_area or (status and len(status) < len(por_area[area])):
+            por_area[area] = status
+    return [dict(area=a, texto=t) for a, t in por_area.items()]
 
 
 def interpretar_barra(texto: str) -> dict:
