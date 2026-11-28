@@ -32,7 +32,11 @@ h1 { font-size: 20px; margin: 0; }
 h2 { font-size: 15px; margin: 0 0 12px; }
 .sub { color: var(--text-secondary); font-size: 13px; }
 .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-.barra { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+.barra { margin-top: 10px; display: grid; gap: 4px; }
+.barra .det { font-size: 13px; color: var(--text-secondary); }
+.rest { display: grid; gap: 8px; font-size: 13px; }
+.rest > div { border-bottom: 1px solid var(--border); padding-bottom: 8px; display: grid; gap: 3px; }
+.rest .q { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
 .card .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -46,6 +50,7 @@ h2 { font-size: 15px; margin: 0 0 12px; }
 .chip.ok { --dot: var(--good); color: var(--good-text); }
 .chip.info { --dot: var(--series-1); color: var(--info-text); }
 .chip.warn { --dot: var(--warning); color: var(--warning-text); }
+.chip.crit { --dot: var(--critical); color: var(--critical); }
 .chip.neutro { --dot: var(--text-secondary); color: var(--text-secondary); }
 .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -110,10 +115,18 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       <span><i style="background:var(--series-1)"></i>Atracado</span>
       <span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Previsto</span>
       <span><i style="background:var(--critical);width:2px"></i>Agora</span>
+      <span><i style="background:var(--good)"></i>Barra aberta</span>
+      <span><i style="background:var(--warning)"></i>Barra restrita</span>
+      <span><i style="background:var(--critical)"></i>Barra fechada</span>
     </div>
   </section>
 
   <section class="kpis" id="kpis" aria-label="Indicadores do período"></section>
+
+  <section class="panel">
+    <h2>Restrições da barra</h2>
+    <div class="rest" id="restricoes"></div>
+  </section>
 
   <section class="panel">
     <h2>Manobras</h2>
@@ -134,13 +147,13 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     <div class="alt" id="alteracoes"></div>
   </section>
 
-  <footer>Fonte: praticagem-rj.com.br · coleta automática a cada 30 min · situações “prováveis” são inferidas pela saída da lista e pela sequência de manobras do berço.</footer>
+  <footer>Fonte: praticagem-rj.com.br · coleta automática a cada 15 min · situações “prováveis” são inferidas pela saída da lista e pela sequência de manobras do berço.</footer>
 </div>
 <div class="tip" id="tip"></div>
 </div>
 
 <script>
-const DADOS = {"gerado_em": "2026-11-28T20:00:40-03:00", "inicio_coleta": "2026-11-28T18:22:19-03:00", "status_barra": "BARRA RESTRITA DESDE 28/11/2026 06:23 Embarque e desembarque em águas abrigadas para navios e supplies. Barra Grande restrita a 10,50m de calado. Canal Varrido fechado para saídas noturnas", "bercos": ["PP-1", "PP-2", "PS-1", "PS-2"], "situacao": [{"atualizado_em": "2026-11-28T20:00:39-03:00", "berco": "PP-1", "status": "ocupado", "navio": "RIO GRANDE", "desde": "", "saida_prevista": "2026-11-29T00:00:00-03:00", "proxima_entrada_navio": "MADRE DE DEUS", "proxima_entrada_pob": "2026-11-29T05:00:00-03:00"}], "manobras": [{"id": "9492062_S_2026-11-29T00:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "RIO GRANDE", "imo": "9492062", "mmsi": "311065500", "movimento": "S", "de": "PP-1", "para": "", "berco_saida": "PP-1", "berco_entrada": "", "pob_inicial": "2026-11-29T00:00:00-03:00", "pob_final": "2026-11-29T00:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T20:00:39-03:00", "n_leituras": "4", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "8,50", "loa": "248,00", "boca": "42,03", "dwt": "105224", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO"}, {"id": "9492050_E_2026-11-29T05:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "MADRE DE DEUS", "imo": "9492050", "mmsi": "311065400", "movimento": "E", "de": "", "para": "PP-1", "berco_saida": "", "berco_entrada": "PP-1", "pob_inicial": "2026-11-29T05:00:00-03:00", "pob_final": "2026-11-29T05:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T20:00:39-03:00", "n_leituras": "4", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "14,60", "loa": "248,00", "boca": "42,03", "dwt": "105283", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO"}], "ocupacao": [{"berco": "PP-1", "navio": "RIO GRANDE", "imo": "9492062", "entrada_pob": "", "entrada_situacao": "", "saida_pob": "2026-11-29T00:00:00-03:00", "saida_situacao": "programada", "horas_atracado": "", "id_entrada": "", "id_saida": "9492062_S_2026-11-29T00:00", "observacao": "já estava atracado antes do início da coleta"}, {"berco": "PP-1", "navio": "MADRE DE DEUS", "imo": "9492050", "entrada_pob": "2026-11-29T05:00:00-03:00", "entrada_situacao": "programada", "saida_pob": "", "saida_situacao": "", "horas_atracado": "", "id_entrada": "9492050_E_2026-11-29T05:00", "id_saida": "", "observacao": ""}], "alteracoes": [{"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T00:00:00-03:00"}, {"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492050_E_2026-11-29T05:00", "navio": "MADRE DE DEUS", "movimento": "E", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T05:00:00-03:00"}]};
+const DADOS = {"gerado_em": "2026-11-28T20:18:33-03:00", "inicio_coleta": "2026-11-28T18:22:19-03:00", "status_barra": "BARRA RESTRITA DESDE 28/11/2026 06:23 Embarque e desembarque em águas abrigadas para navios e supplies. Barra Grande restrita a 10,50m de calado. Canal Varrido fechado para saídas noturnas", "bercos": ["PP-1", "PP-2", "PS-1", "PS-2"], "situacao": [{"atualizado_em": "2026-11-28T20:00:39-03:00", "berco": "PP-1", "status": "ocupado", "navio": "RIO GRANDE", "desde": "", "saida_prevista": "2026-11-29T00:00:00-03:00", "proxima_entrada_navio": "MADRE DE DEUS", "proxima_entrada_pob": "2026-11-29T05:00:00-03:00"}], "manobras": [{"id": "9492062_S_2026-11-29T00:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "RIO GRANDE", "imo": "9492062", "mmsi": "311065500", "movimento": "S", "de": "PP-1", "para": "", "berco_saida": "PP-1", "berco_entrada": "", "pob_inicial": "2026-11-29T00:00:00-03:00", "pob_final": "2026-11-29T00:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T20:00:39-03:00", "n_leituras": "4", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "8,50", "loa": "248,00", "boca": "42,03", "dwt": "105224", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO"}, {"id": "9492050_E_2026-11-29T05:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "MADRE DE DEUS", "imo": "9492050", "mmsi": "311065400", "movimento": "E", "de": "", "para": "PP-1", "berco_saida": "", "berco_entrada": "PP-1", "pob_inicial": "2026-11-29T05:00:00-03:00", "pob_final": "2026-11-29T05:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T20:00:39-03:00", "n_leituras": "4", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "14,60", "loa": "248,00", "boca": "42,03", "dwt": "105283", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO"}], "ocupacao": [{"berco": "PP-1", "navio": "RIO GRANDE", "imo": "9492062", "entrada_pob": "", "entrada_situacao": "", "saida_pob": "2026-11-29T00:00:00-03:00", "saida_situacao": "programada", "horas_atracado": "", "id_entrada": "", "id_saida": "9492062_S_2026-11-29T00:00", "observacao": "já estava atracado antes do início da coleta"}, {"berco": "PP-1", "navio": "MADRE DE DEUS", "imo": "9492050", "entrada_pob": "2026-11-29T05:00:00-03:00", "entrada_situacao": "programada", "saida_pob": "", "saida_situacao": "", "horas_atracado": "", "id_entrada": "9492050_E_2026-11-29T05:00", "id_saida": "", "observacao": ""}], "alteracoes": [{"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T00:00:00-03:00"}, {"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492050_E_2026-11-29T05:00", "navio": "MADRE DE DEUS", "movimento": "E", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T05:00:00-03:00"}], "barra": []};
 
 const $ = s => document.querySelector(s);
 const dt = s => s ? new Date(s) : null;
@@ -163,7 +176,16 @@ function chipSituacao(s) {
 
 // ------------------------------------------------------------ cabeçalho
 $("#atualizado").textContent = "Atualizado em " + fmt(AGORA, true);
-$("#barra").textContent = DADOS.status_barra || "";
+const COR_BARRA = { ABERTA: "var(--good)", RESTRITA: "var(--warning)", FECHADA: "var(--critical)" };
+const CHIP_BARRA = { ABERTA: "ok", RESTRITA: "warn", FECHADA: "crit" };
+const chipBarra = s => `<span class="chip ${CHIP_BARRA[s] || "neutro"}">Barra ${esc((s || "").toLowerCase())}</span>`;
+const durH = (a, b) => { const h = (b - a) / 36e5; return h >= 48 ? `${(h / 24).toFixed(1).replace(".", ",")} d` : `${h.toFixed(1).replace(".", ",")} h`; };
+const BARRA = (DADOS.barra || []).map(p => ({ ...p, ini: dt(p.inicio), fimD: p.fim ? dt(p.fim) : AGORA }));
+const barraAtual = BARRA.filter(p => !p.fim).pop();
+$("#barra").innerHTML = barraAtual
+  ? `<div>${chipBarra(barraAtual.situacao)} <span class="sub">desde ${fmt(barraAtual.ini)}</span></div>`
+    + (barraAtual.detalhes ? `<div class="det">${esc(barraAtual.detalhes)}</div>` : "")
+  : `<div class="det">${esc(DADOS.status_barra || "")}</div>`;
 
 // ------------------------------------------------------------ cards
 const sitPorBerco = Object.fromEntries(DADOS.situacao.map(s => [s.berco, s]));
@@ -219,7 +241,8 @@ function desenhaGantt() {
   const el = $("#gantt");
   const W = el.clientWidth || 600, rotulo = 56, linha = 34, topo = 22;
   const ini = new Date(AGORA - dias * 864e5), fim = new Date(+AGORA + 2 * 864e5);
-  const H = topo + DADOS.bercos.length * linha + 4;
+  const linhas = BARRA.length ? 1 : 0;
+  const H = topo + (DADOS.bercos.length + linhas) * linha + 4;
   const x = d => rotulo + (d - ini) / (fim - ini) * (W - rotulo - 4);
   const clamp = d => new Date(Math.min(Math.max(d, ini), fim));
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linha do tempo de ocupação por berço">`;
@@ -236,8 +259,19 @@ function desenhaGantt() {
   }
 
   const ps = periodos();
+  if (linhas) {
+    const y = topo;
+    svg += `<text x="0" y="${y + linha / 2 + 4}" font-size="12" font-weight="600" fill="var(--text-secondary)">BARRA</text>`;
+    svg += `<line x1="${rotulo}" x2="${W}" y1="${y + linha}" y2="${y + linha}" stroke="var(--border)"/>`;
+    BARRA.forEach((p, k) => {
+      if (p.fimD <= ini || p.ini >= fim) return;
+      const a = clamp(p.ini), z = clamp(p.fimD);
+      svg += `<rect x="${x(a)}" y="${y + 11}" width="${Math.max(2, x(z) - x(a) - 2)}" height="${linha - 22}" rx="3" fill="${COR_BARRA[p.situacao] || "var(--text-secondary)"}"/>`;
+      svg += `<rect class="hitb" data-k="${k}" x="${x(a)}" y="${y}" width="${Math.max(10, x(z) - x(a))}" height="${linha}" fill="transparent"/>`;
+    });
+  }
   DADOS.bercos.forEach((b, i) => {
-    const y = topo + i * linha;
+    const y = topo + (i + linhas) * linha;
     svg += `<text x="0" y="${y + linha / 2 + 4}" font-size="13" font-weight="600" fill="var(--text-primary)">${esc(b)}</text>`;
     svg += `<line x1="${rotulo}" x2="${W}" y1="${y + linha}" y2="${y + linha}" stroke="var(--border)"/>`;
     ps.filter(p => p.berco === b && p.fim > ini && p.ini < fim).forEach((p, k) => {
@@ -257,6 +291,15 @@ function desenhaGantt() {
   svg += `<line x1="${xa}" x2="${xa}" y1="${topo - 6}" y2="${H}" stroke="var(--critical)" stroke-width="2"/></svg>`;
   el.innerHTML = svg;
 
+  el.querySelectorAll(".hitb").forEach(r => {
+    const p = BARRA[+r.dataset.k];
+    const html = `<b>Barra ${esc(p.situacao.toLowerCase())}</b>
+      De ${fmt(p.ini)} até ${p.fim ? fmt(p.fimD) : "agora (em vigor)"} · ${durH(p.ini, p.fimD)}
+      ${p.detalhes ? `<br>${esc(p.detalhes)}` : ""}`;
+    r.addEventListener("pointermove", e => mostraTip(e, html));
+    r.addEventListener("pointerleave", escondeTip);
+    r.addEventListener("click", e => mostraTip(e, html));
+  });
   el.querySelectorAll(".hit").forEach(r => {
     const p = ps.find(q => q._id === r.dataset.id);
     const ent = MAN[p.id_entrada] || {}, sai = MAN[p.id_saida] || {};
@@ -281,12 +324,21 @@ function desenhaKpis() {
   const noPeriodo = DADOS.manobras.filter(m => m.pob_final && dt(m.pob_final) >= ini && dt(m.pob_final) <= AGORA);
   const reprog = noPeriodo.reduce((s, m) => s + (+m.n_reprogramacoes || 0), 0);
   const trocas = noPeriodo.filter(m => m.situacao.startsWith("não realizada") || m.situacao.startsWith("cancelada")).length;
+  let hRest = 0, hFech = 0;
+  BARRA.forEach(p => {
+    const a = Math.max(p.ini, ini), z = Math.min(p.fimD, AGORA);
+    if (z <= a) return;
+    if (p.situacao === "RESTRITA") hRest += (z - a) / 36e5;
+    if (p.situacao === "FECHADA") hFech += (z - a) / 36e5;
+  });
   const kpi = (v, l) => `<div class="panel kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
   $("#kpis").innerHTML =
     kpi(conc.length, `Atracações concluídas (${dias} d)`) +
     kpi(media === null ? "–" : media.toFixed(1).replace(".", ",") + " h", "Tempo médio atracado") +
     kpi(reprog, "Reprogramações de horário") +
-    kpi(trocas, "Trocas de navio / cancelamentos");
+    kpi(trocas, "Trocas de navio / cancelamentos") +
+    kpi(hRest.toFixed(0) + " h", "Barra restrita no período") +
+    kpi(hFech.toFixed(0) + " h", "Barra fechada no período");
 }
 
 $("#periodo").addEventListener("click", e => {
@@ -337,6 +389,11 @@ const descreve = a => {
 $("#alteracoes").innerHTML = alts.length ? alts.slice(0, 30).map(a =>
   `<div><span class="q">${fmt(dt(a.lido_em))}</span><span><b>${esc(a.navio)}</b> · ${descreve(a)}</span></div>`).join("")
   : '<p class="vazio">Sem alterações registradas.</p>';
+
+$("#restricoes").innerHTML = BARRA.length ? BARRA.slice().reverse().slice(0, 40).map(p => `<div>
+    <div>${chipBarra(p.situacao)} <span class="q">${fmt(p.ini)} → ${p.fim ? fmt(p.fimD) : "em vigor"} · ${durH(p.ini, p.fimD)}</span></div>
+    ${p.detalhes ? `<div class="sub">${esc(p.detalhes)}</div>` : ""}</div>`).join("")
+  : '<p class="vazio">Sem registros ainda.</p>';
 
 desenhaGantt(); desenhaKpis(); desenhaTabela();
 let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(desenhaGantt, 150); });

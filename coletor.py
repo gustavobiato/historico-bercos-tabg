@@ -78,9 +78,10 @@ ARQ_MANOBRAS = DIR_DADOS / "manobras.csv"
 ARQ_ALTERACOES = DIR_DADOS / "alteracoes.csv"
 ARQ_OCUPACAO = DIR_DADOS / "ocupacao_bercos.csv"
 ARQ_SITUACAO = DIR_DADOS / "situacao_bercos.csv"
+ARQ_BARRA = DIR_DADOS / "restricoes_barra.csv"
 
 USER_AGENT = ("Mozilla/5.0 (compatible; historico-bercos-tabg/1.0; "
-              "coleta a cada 30 min para registro histórico)")
+              "coleta a cada 15 min para registro histórico)")
 
 MAPA_COLUNAS = {
     "POB": "pob", "NAVIO": "navio", "CAL": "cal", "LOA": "loa",
@@ -110,6 +111,10 @@ CAMPOS_OCUPACAO = ["berco", "navio", "imo", "entrada_pob", "entrada_situacao",
                    "saida_pob", "saida_situacao", "horas_atracado",
                    "id_entrada", "id_saida", "observacao"]
 
+# Um período por combinação situação + "desde" + detalhes publicada pelo site.
+CAMPOS_BARRA = ["area", "situacao", "desde", "detalhes", "inicio", "fim",
+                "primeira_leitura", "ultima_leitura", "n_leituras"]
+
 CAMPOS_SITUACAO = ["atualizado_em", "berco", "status", "navio", "desde",
                    "saida_prevista", "proxima_entrada_navio",
                    "proxima_entrada_pob"]
@@ -121,6 +126,9 @@ RE_POB = re.compile(r"^\s*(\d{2})/(\d{2})\s+(\d{2}):(\d{2})")
 RE_IMO = re.compile(r"IMO\D{0,5}(\d{7})")
 RE_MMSI = re.compile(r"MMSI\D{0,5}(\d{9})")
 RE_PP_PS = re.compile(r"^P\s*([PS])\s*-?\s*([12])$")
+RE_BARRA = re.compile(r"BARRA\s+(ABERTA|RESTRITA|FECHADA)"
+                      r"(?:\s+DESDE\s+(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}))?\s*(.*)",
+                      re.I | re.S)
 RE_AREA = re.compile(r"^(BA[IÍ]A D[EO] [A-ZÀ-Ú]+|PORTO D[OEA]S? [A-ZÀ-Ú0-9 \-]+?)"
                      r"(?=\s+(?:BARRA|NENHUMA|$)|$)")
 
@@ -552,6 +560,72 @@ def consolidar(obs: list[dict], lido_em: datetime) -> list[dict]:
     return manobras
 
 
+# ---------------------------------------------------------------- barra
+def extrair_status_areas(html: str) -> list[dict]:
+    """Linha de status de cada área: 'BARRA RESTRITA DESDE 28/11/2026 06:23 ...'."""
+    soup = BeautifulSoup(html, "html.parser")
+    areas, vistas = [], set()
+    for tr in soup.find_all("tr"):
+        cels = tr.find_all(["td", "th"], recursive=False)
+        if not cels or RE_POB.match(limpa(cels[0].get_text(" "))):
+            continue
+        texto = limpa(tr.get_text(" "))
+        m = RE_AREA.match(texto.upper())
+        if not m:
+            continue
+        area = limpa(m.group(1))
+        if area in vistas:
+            continue
+        if AREAS_ALVO and not any(sem_acento(a).upper() in sem_acento(area).upper()
+                                  for a in AREAS_ALVO):
+            continue
+        vistas.add(area)
+        areas.append(dict(area=area, texto=limpa(texto[len(m.group(1)):])))
+    return areas
+
+
+def interpretar_barra(texto: str) -> dict:
+    """'BARRA RESTRITA DESDE 28/11/2026 06:23 Detalhes...' -> situação, desde, detalhes."""
+    m = RE_BARRA.search(texto or "")
+    if not m:
+        return dict(situacao="NÃO INFORMADA", desde="", detalhes=limpa(texto))
+    desde = ""
+    if m.group(2):
+        try:
+            desde = datetime.strptime(f"{m.group(2)} {m.group(3)}", "%d/%m/%Y %H:%M") \
+                .replace(tzinfo=TZ).isoformat()
+        except ValueError:
+            pass
+    return dict(situacao=m.group(1).upper(), desde=desde, detalhes=limpa(m.group(4)))
+
+
+def atualizar_restricoes(areas: list[dict], lido_em: datetime) -> list[dict]:
+    periodos = ler_csv(ARQ_BARRA)
+    agora_iso = lido_em.isoformat()
+    for a in areas:
+        st = interpretar_barra(a["texto"])
+        abertos = [p for p in periodos if p["area"] == a["area"] and not p["fim"]]
+        atual = abertos[-1] if abertos else None
+        if atual and (atual["situacao"], atual["desde"], atual["detalhes"]) == \
+                (st["situacao"], st["desde"], st["detalhes"]):
+            atual["ultima_leitura"] = agora_iso
+            inc(atual, "n_leituras")
+            continue
+        # Mudou: encerra o período anterior e abre um novo.
+        # Início = "desde" publicado pelo site, se for posterior ao período anterior;
+        # caso contrário, o momento desta leitura.
+        inicio = agora_iso
+        if st["desde"] and (not atual or st["desde"] > atual["inicio"]) and st["desde"] <= agora_iso:
+            inicio = st["desde"]
+        if atual:
+            atual["fim"] = inicio if inicio > atual["inicio"] else agora_iso
+        periodos.append(dict(area=a["area"], **st, inicio=inicio, fim="",
+                             primeira_leitura=agora_iso, ultima_leitura=agora_iso,
+                             n_leituras="1"))
+    gravar_csv(ARQ_BARRA, CAMPOS_BARRA, periodos)
+    return periodos
+
+
 def salvar_debug(html: str, motivo: str) -> None:
     DIR_DEBUG.mkdir(exist_ok=True)
     (DIR_DEBUG / "ultima_pagina.html").write_text(html, encoding="utf-8")
@@ -572,6 +646,7 @@ def main() -> int:
         print("ERRO: layout não reconhecido. HTML salvo em debug/.", file=sys.stderr)
         return 1
 
+    atualizar_restricoes(extrair_status_areas(html), lido_em)
     acrescentar_observacoes(obs)
     manobras = consolidar(obs, lido_em)
     print(f"{lido_em:%d/%m/%Y %H:%M} | tabelas: {n_cab} | manobras lidas: {len(obs)} | "

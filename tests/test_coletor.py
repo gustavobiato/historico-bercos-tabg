@@ -32,7 +32,7 @@ def pagina(*linhas_gb, linhas_sep=()):
 
 @pytest.fixture(autouse=True)
 def arquivos(tmp_path, monkeypatch):
-    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO"):
+    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO", "BARRA"):
         orig = getattr(coletor, f"ARQ_{nome}")
         monkeypatch.setattr(coletor, f"ARQ_{nome}", tmp_path / orig.name)
     return tmp_path
@@ -192,3 +192,40 @@ def test_intervalo_longo_entre_leituras_nao_vira_cancelamento():
     ler("24/11 07:00")
     man = ler("24/11 07:30")
     assert por_navio(man, "NORDIC RIO", "S")["situacao"] == coletor.REALIZADA_PROVAVEL
+
+
+# ---------------------------------------------------------------- barra
+def pagina_barra(status_gb):
+    return ("<html><body><table>"
+            f"<tr><td>BAÍA DE GUANABARA</td><td>{status_gb}</td></tr>" + CAB +
+            "<tr><td>BAÍA DE SEPETIBA</td><td>BARRA ABERTA</td></tr>" + CAB +
+            "</table></body></html>")
+
+
+def test_interpretar_barra():
+    st = coletor.interpretar_barra("BARRA RESTRITA DESDE 28/11/2026 06:23 Barra Grande restrita a 10,50m de calado.")
+    assert st["situacao"] == "RESTRITA"
+    assert st["desde"].startswith("2026-11-28T06:23")
+    assert st["detalhes"].startswith("Barra Grande")
+    assert coletor.interpretar_barra("BARRA ABERTA")["situacao"] == "ABERTA"
+    assert coletor.interpretar_barra("algo novo")["situacao"] == "NÃO INFORMADA"
+
+
+def test_linha_do_tempo_da_barra(arquivos):
+    def le(h, status):
+        t = datetime(2026, 11, 28, h, 0, tzinfo=coletor.TZ)
+        areas = coletor.extrair_status_areas(pagina_barra(status))
+        assert [a["area"] for a in areas] == ["BAÍA DE GUANABARA"]   # filtro de área
+        return coletor.atualizar_restricoes(areas, t)
+
+    le(10, "BARRA RESTRITA DESDE 28/11/2026 06:23 Calado máx 10,50m")
+    p = le(11, "BARRA RESTRITA DESDE 28/11/2026 06:23 Calado máx 10,50m")
+    assert len(p) == 1 and p[0]["n_leituras"] == "2"
+    assert p[0]["inicio"].startswith("2026-11-28T06:23")
+    p = le(12, "BARRA FECHADA DESDE 28/11/2026 11:40 Mau tempo")
+    assert len(p) == 2
+    assert p[0]["fim"].startswith("2026-11-28T11:40")
+    assert p[1]["situacao"] == "FECHADA" and p[1]["inicio"].startswith("2026-11-28T11:40")
+    p = le(15, "BARRA ABERTA")                                      # sem "desde"
+    assert p[1]["fim"].startswith("2026-11-28T15:00")
+    assert p[2]["situacao"] == "ABERTA" and p[2]["fim"] == ""
