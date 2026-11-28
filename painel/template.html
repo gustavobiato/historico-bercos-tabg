@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Berços TABG – Histórico de manobras</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ee;
+  --text-primary: #191919; --text-secondary: #666666; --border: #e2e2df;
+  --grid: #ececea; --series-1: #257de0; --series-1-soft: #b6d5f8;
+  --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --warning-text: #8a5a00;
+  --critical: #dc3c3d; --info-text: #1b64be;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --surface-2: #232323;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --border: #2e2e2e;
+    --grid: #262626; --series-1: #338ced; --series-1-soft: #1d3b5e;
+    --good-text: #3fcf55; --warning-text: #fbb315; --info-text: #6aabf1;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--bg); color: var(--text-primary); min-height: 100vh;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+.wrap > *, .panel, .tabela { min-width: 0; }
+h1 { font-size: 20px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 12px; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.barra { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.card .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.card .berco { font-weight: 700; font-size: 18px; }
+.card .navio { font-weight: 600; font-size: 15px; }
+.card dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+.card dt { color: var(--text-secondary); } .card dd { margin: 0; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600;
+  padding: 2px 9px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--text-secondary)); }
+.chip.ok { --dot: var(--good); color: var(--good-text); }
+.chip.info { --dot: var(--series-1); color: var(--info-text); }
+.chip.warn { --dot: var(--warning); color: var(--warning-text); }
+.chip.neutro { --dot: var(--text-secondary); color: var(--text-secondary); }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--text-primary); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
+select, input[type=search] { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+input[type=search] { flex: 1; min-width: 140px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: 12px; color: var(--text-secondary); }
+#gantt { width: 100%; position: relative; }
+#gantt svg { display: block; width: 100%; }
+.legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
+.tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 260px; display: none; z-index: 10; }
+.tip b { display: block; font-size: 13px; margin-bottom: 2px; }
+.tabela { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--surface-1); }
+td.num { font-variant-numeric: tabular-nums; }
+.vazio { color: var(--text-secondary); font-size: 13px; padding: 12px 0; }
+.alt { display: grid; gap: 8px; font-size: 13px; }
+.alt div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.alt .q { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.mob { display: none; margin-top: 4px; font-size: 12px; color: var(--text-secondary); white-space: normal; }
+.mob .chip { margin-top: 4px; }
+@media (max-width: 640px) {
+  .col-x { display: none; }
+  .mob { display: block; }
+  td { white-space: normal; }
+}
+footer { font-size: 12px; color: var(--text-secondary); text-align: center; padding-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1>Berços TABG · Histórico de manobras</h1>
+    <div class="sub" id="atualizado"></div>
+    <div class="barra" id="barra"></div>
+  </header>
+
+  <section class="cards" id="cards" aria-label="Situação atual dos berços"></section>
+
+  <section class="panel">
+    <div class="filtros">
+      <h2 style="margin:0;flex:1">Ocupação dos berços</h2>
+      <div class="seg" id="periodo" role="group" aria-label="Período">
+        <button data-d="7" aria-pressed="true">7 d</button>
+        <button data-d="30">30 d</button>
+        <button data-d="90">90 d</button>
+      </div>
+    </div>
+    <div id="gantt"></div>
+    <div class="legenda">
+      <span><i style="background:var(--series-1)"></i>Atracado</span>
+      <span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Previsto</span>
+      <span><i style="background:var(--critical);width:2px"></i>Agora</span>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores do período"></section>
+
+  <section class="panel">
+    <h2>Manobras</h2>
+    <div class="filtros">
+      <select id="fBerco" aria-label="Berço"><option value="">Todos os berços</option></select>
+      <select id="fSit" aria-label="Situação"><option value="">Todas as situações</option></select>
+      <input type="search" id="fBusca" placeholder="Buscar navio…" aria-label="Buscar navio">
+    </div>
+    <div class="tabela"><table>
+      <thead><tr><th>POB</th><th>Navio</th><th class="col-x">M</th><th class="col-x">De → Para</th><th class="col-x">Situação</th><th title="Reprogramações de horário">Rep.</th><th class="col-x">Agência</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Últimas alterações</h2>
+    <div class="alt" id="alteracoes"></div>
+  </section>
+
+  <footer>Fonte: praticagem-rj.com.br · coleta automática a cada 30 min · situações “prováveis” são inferidas pela saída da lista e pela sequência de manobras do berço.</footer>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+
+<script>
+const DADOS = /*__DADOS__*/null;
+
+const $ = s => document.querySelector(s);
+const dt = s => s ? new Date(s) : null;
+const fmt = (d, comAno) => d ? d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit",
+  ...(comAno ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "–";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const AGORA = new Date(DADOS.gerado_em);
+const MOV = { E: "Entrada", S: "Saída", M: "Mudança" };
+
+function chipSituacao(s) {
+  if (!s) return "";
+  const cls = s.startsWith("realizada (confirmada") ? "ok"
+    : s.startsWith("realizada") ? "neutro"
+    : s === "programada" ? "info" : "warn";
+  return `<span class="chip ${cls}">${esc(s)}</span>`;
+}
+
+// ------------------------------------------------------------ cabeçalho
+$("#atualizado").textContent = "Atualizado em " + fmt(AGORA, true);
+$("#barra").textContent = DADOS.status_barra || "";
+
+// ------------------------------------------------------------ cards
+const sitPorBerco = Object.fromEntries(DADOS.situacao.map(s => [s.berco, s]));
+$("#cards").innerHTML = DADOS.bercos.map(b => {
+  const s = sitPorBerco[b] || {};
+  const ocupado = s.status === "ocupado";
+  const chip = ocupado ? '<span class="chip info">Ocupado</span>' : '<span class="chip ok">Livre</span>';
+  const linhas = [];
+  if (ocupado) {
+    linhas.push(["Desde", s.desde ? fmt(dt(s.desde)) : "antes da coleta"]);
+    linhas.push(["Saída prev.", s.saida_prevista ? fmt(dt(s.saida_prevista)) : "não publicada"]);
+  }
+  if (s.proxima_entrada_navio) linhas.push(["Próx. entrada", `${esc(s.proxima_entrada_navio)} · ${fmt(dt(s.proxima_entrada_pob))}`]);
+  if (!linhas.length) linhas.push(["", "Nenhuma manobra publicada"]);
+  return `<article class="card"><div class="top"><span class="berco">${esc(b)}</span>${chip}</div>
+    ${ocupado ? `<div class="navio">${esc(s.navio)}</div>` : ""}
+    <dl>${linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></article>`;
+}).join("");
+
+// ------------------------------------------------------------ linha do tempo
+let dias = 7;
+const tip = $("#tip");
+function mostraTip(ev, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const x = Math.min(ev.clientX + 12, innerWidth - tip.offsetWidth - 8);
+  const y = Math.min(ev.clientY + 12, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const escondeTip = () => tip.style.display = "none";
+
+function periodos() {
+  const inicioColeta = dt(DADOS.inicio_coleta) || AGORA;
+  return DADOS.ocupacao.map(p => {
+    const ini = dt(p.entrada_pob) || inicioColeta;
+    let fim = dt(p.saida_pob), aberto = false;
+    if (!fim) { fim = new Date(Math.max(AGORA, ini) + 6 * 3600e3); aberto = true; }
+    return { ...p, ini, fim, aberto };
+  });
+}
+
+function desenhaGantt() {
+  const el = $("#gantt");
+  const W = el.clientWidth || 600, rotulo = 56, linha = 34, topo = 22;
+  const ini = new Date(AGORA - dias * 864e5), fim = new Date(+AGORA + 2 * 864e5);
+  const H = topo + DADOS.bercos.length * linha + 4;
+  const x = d => rotulo + (d - ini) / (fim - ini) * (W - rotulo - 4);
+  const clamp = d => new Date(Math.min(Math.max(d, ini), fim));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linha do tempo de ocupação por berço">`;
+
+  // grade diária
+  const pxDia = (W - rotulo) / (dias + 2);
+  const passo = Math.max(1, Math.ceil(46 / pxDia));
+  const d0 = new Date(ini); d0.setHours(0, 0, 0, 0);
+  for (let d = new Date(d0), i = 0; d <= fim; d.setDate(d.getDate() + 1), i++) {
+    if (d < ini) continue;
+    const xx = x(d);
+    svg += `<line x1="${xx}" x2="${xx}" y1="${topo - 4}" y2="${H}" stroke="var(--grid)"/>`;
+    if (i % passo === 0) svg += `<text x="${xx + 3}" y="12" font-size="11" fill="var(--text-secondary)">${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</text>`;
+  }
+
+  const ps = periodos();
+  DADOS.bercos.forEach((b, i) => {
+    const y = topo + i * linha;
+    svg += `<text x="0" y="${y + linha / 2 + 4}" font-size="13" font-weight="600" fill="var(--text-primary)">${esc(b)}</text>`;
+    svg += `<line x1="${rotulo}" x2="${W}" y1="${y + linha}" y2="${y + linha}" stroke="var(--border)"/>`;
+    ps.filter(p => p.berco === b && p.fim > ini && p.ini < fim).forEach((p, k) => {
+      const a = clamp(p.ini), z = clamp(p.fim), corte = clamp(AGORA);
+      const yy = y + 7, h = linha - 14, id = `p${i}_${k}`;
+      // trecho já ocorrido (sólido) e trecho previsto (claro, tracejado)
+      if (a < corte) svg += `<rect x="${x(a)}" y="${yy}" width="${Math.max(2, x(Math.min(z, corte)) - x(a) - 1)}" height="${h}" rx="4" fill="var(--series-1)"/>`;
+      if (z > corte) { const s = new Date(Math.max(a, corte));
+        svg += `<rect x="${x(s)}" y="${yy + .75}" width="${Math.max(2, x(z) - x(s) - 1)}" height="${h - 1.5}" rx="4" fill="var(--series-1-soft)" stroke="var(--series-1)" stroke-width="1.5" stroke-dasharray="4 3"/>`; }
+      const largura = x(z) - x(a);
+      if (largura > 70) svg += `<text x="${x(a) + 6}" y="${yy + h / 2 + 4}" font-size="11" fill="${a < corte ? "#fff" : "var(--text-primary)"}" pointer-events="none">${esc(p.navio.slice(0, Math.floor(largura / 7)))}</text>`;
+      svg += `<rect class="hit" data-id="${id}" x="${x(a)}" y="${y}" width="${Math.max(10, largura)}" height="${linha}" fill="transparent"/>`;
+      p._id = id;
+    });
+  });
+  const xa = x(AGORA);
+  svg += `<line x1="${xa}" x2="${xa}" y1="${topo - 6}" y2="${H}" stroke="var(--critical)" stroke-width="2"/></svg>`;
+  el.innerHTML = svg;
+
+  el.querySelectorAll(".hit").forEach(r => {
+    const p = ps.find(q => q._id === r.dataset.id);
+    const html = `<b>${esc(p.navio)} · ${esc(p.berco)}</b>
+      Entrada: ${p.entrada_pob ? fmt(dt(p.entrada_pob)) : "antes da coleta"}<br>
+      Saída: ${p.saida_pob ? fmt(dt(p.saida_pob)) : "não publicada"}<br>
+      ${p.horas_atracado ? `Atracado: ${p.horas_atracado.replace(".", ",")} h<br>` : ""}
+      ${p.entrada_situacao ? `Entrada: ${esc(p.entrada_situacao)}` : esc(p.observacao || "")}`;
+    r.addEventListener("pointermove", e => mostraTip(e, html));
+    r.addEventListener("pointerleave", escondeTip);
+    r.addEventListener("click", e => mostraTip(e, html));
+  });
+}
+
+// ------------------------------------------------------------ indicadores
+function desenhaKpis() {
+  const ini = new Date(AGORA - dias * 864e5);
+  const conc = DADOS.ocupacao.filter(p => p.saida_pob && p.entrada_pob && dt(p.saida_pob) >= ini && dt(p.saida_pob) <= AGORA);
+  const media = conc.length ? conc.reduce((s, p) => s + +p.horas_atracado, 0) / conc.length : null;
+  const noPeriodo = DADOS.manobras.filter(m => m.pob_final && dt(m.pob_final) >= ini && dt(m.pob_final) <= AGORA);
+  const reprog = noPeriodo.reduce((s, m) => s + (+m.n_reprogramacoes || 0), 0);
+  const trocas = noPeriodo.filter(m => m.situacao.startsWith("não realizada") || m.situacao.startsWith("cancelada")).length;
+  const kpi = (v, l) => `<div class="panel kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $("#kpis").innerHTML =
+    kpi(conc.length, `Atracações concluídas (${dias} d)`) +
+    kpi(media === null ? "–" : media.toFixed(1).replace(".", ",") + " h", "Tempo médio atracado") +
+    kpi(reprog, "Reprogramações de horário") +
+    kpi(trocas, "Trocas de navio / cancelamentos");
+}
+
+$("#periodo").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  dias = +b.dataset.d;
+  $("#periodo").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  desenhaGantt(); desenhaKpis();
+});
+
+// ------------------------------------------------------------ tabela
+const situacoes = [...new Set(DADOS.manobras.map(m => m.situacao))].sort();
+DADOS.bercos.forEach(b => $("#fBerco").insertAdjacentHTML("beforeend", `<option>${esc(b)}</option>`));
+situacoes.forEach(s => $("#fSit").insertAdjacentHTML("beforeend", `<option>${esc(s)}</option>`));
+
+function desenhaTabela() {
+  const b = $("#fBerco").value, s = $("#fSit").value, q = $("#fBusca").value.trim().toUpperCase();
+  const linhas = DADOS.manobras
+    .filter(m => (!b || m.berco_entrada === b || m.berco_saida === b) && (!s || m.situacao === s)
+      && (!q || m.navio.toUpperCase().includes(q)))
+    .sort((a, z) => (z.pob_final || "").localeCompare(a.pob_final || ""));
+  $("#tbody").innerHTML = linhas.length ? linhas.map(m => `<tr>
+      <td class="num">${fmt(dt(m.pob_final))}</td>
+      <td><b>${esc(m.navio)}</b>${m.substituida_por ? `<div class="sub">substituído por ${esc(m.substituida_por)}</div>` : ""}${m.substitui ? `<div class="sub">no lugar de ${esc(m.substitui)}</div>` : ""}
+        <div class="mob">${MOV[m.movimento] || esc(m.movimento)} · ${esc(m.de || "–")} → ${esc(m.para || "–")}<br>${chipSituacao(m.situacao)}</div></td>
+      <td class="col-x" title="${MOV[m.movimento] || ""}">${esc(m.movimento)}</td>
+      <td class="col-x">${esc(m.de || "–")} → ${esc(m.para || "–")}</td>
+      <td class="col-x">${chipSituacao(m.situacao)}</td>
+      <td class="num">${+m.n_reprogramacoes ? m.n_reprogramacoes : "–"}</td>
+      <td class="col-x">${esc(m.agencia)}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="vazio">Nenhuma manobra encontrada.</td></tr>`;
+}
+["fBerco", "fSit", "fBusca"].forEach(id => $("#" + id).addEventListener("input", desenhaTabela));
+
+// ------------------------------------------------------------ alterações
+const alts = DADOS.alteracoes.slice().reverse();
+const descreve = a => {
+  if (a.campo === "pob_final" && a.valor_anterior)
+    return `${a.tipo}: ${fmt(dt(a.valor_anterior))} → ${fmt(dt(a.valor_novo))}`;
+  if (a.campo === "situacao_lista") return a.tipo;
+  if (a.tipo === "nova manobra") return `nova manobra (${MOV[a.movimento] || a.movimento}) para ${fmt(dt(a.valor_novo))}`;
+  return `${a.tipo}${a.valor_anterior || a.valor_novo ? `: ${esc(a.valor_anterior)} → ${esc(a.valor_novo)}` : ""}`;
+};
+$("#alteracoes").innerHTML = alts.length ? alts.slice(0, 30).map(a =>
+  `<div><span class="q">${fmt(dt(a.lido_em))}</span><span><b>${esc(a.navio)}</b> · ${descreve(a)}</span></div>`).join("")
+  : '<p class="vazio">Sem alterações registradas.</p>';
+
+desenhaGantt(); desenhaKpis(); desenhaTabela();
+let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(desenhaGantt, 150); });
+</script>
+</body>
+</html>

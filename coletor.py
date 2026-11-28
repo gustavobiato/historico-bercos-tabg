@@ -318,9 +318,19 @@ def pode_reabrir(m: dict, lido_em: datetime) -> bool:
     não realizada) e reaparece dentro da janela."""
     if m["situacao_lista"] == NA_LISTA:
         return True
-    pob, ult = dt(m["pob_final"]), dt(m["ultima_leitura"])
-    saiu_antes_do_pob = pob is not None and ult < pob - TOLERANCIA_REALIZADA
-    return saiu_antes_do_pob and lido_em - ult <= JANELA_REABERTURA
+    return (saiu_antes_do_pob(m)
+            and lido_em - dt(m["ultima_leitura"]) <= JANELA_REABERTURA)
+
+
+def saiu_antes_do_pob(m: dict) -> bool:
+    """Já estava fora da lista numa leitura feita antes de (POB - tolerância).
+
+    Usa a primeira leitura SEM a manobra (e não a última COM ela): se o GitHub
+    atrasar ou pular execuções, a manobra não é tomada por cancelada só porque
+    houve um intervalo grande entre leituras.
+    """
+    pob, saiu = dt(m["pob_final"]), dt(m["saiu_da_lista_em"])
+    return pob is not None and saiu is not None and saiu < pob - TOLERANCIA_REALIZADA
 
 
 def mesma_manobra(m: dict, o: dict) -> bool:
@@ -428,10 +438,7 @@ def aplicar(alvo: dict, o: dict, registra, vistos: set) -> None:
 def situacao_base(m: dict) -> str:
     if m["situacao_lista"] == NA_LISTA:
         return PROGRAMADA
-    pob = dt(m["pob_final"])
-    if pob is None or dt(m["ultima_leitura"]) >= pob - TOLERANCIA_REALIZADA:
-        return REALIZADA_PROVAVEL
-    return CANCELADA
+    return CANCELADA if saiu_antes_do_pob(m) else REALIZADA_PROVAVEL
 
 
 def analisar_bercos(manobras: list[dict], lido_em: datetime) -> tuple[list[dict], list[dict]]:

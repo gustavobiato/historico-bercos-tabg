@@ -183,3 +183,12 @@ def test_cancelada_e_reaberta():
 def test_virada_de_ano():
     ref = datetime(2026, 12, 31, 23, 0, tzinfo=coletor.TZ)
     assert coletor.pob_para_datetime("01/01 02:00", ref).year == 2027
+
+
+def test_intervalo_longo_entre_leituras_nao_vira_cancelamento():
+    # Última leitura com o navio 4h30 antes do POB; próximas leituras só depois
+    s = linha("24/11 06:00", "NORDIC RIO", "S", "PP-1", "BARRA")
+    ler("24/11 01:30", s)
+    ler("24/11 07:00")
+    man = ler("24/11 07:30")
+    assert por_navio(man, "NORDIC RIO", "S")["situacao"] == coletor.REALIZADA_PROVAVEL
