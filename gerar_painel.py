@@ -1,0 +1,50 @@
+"""Gera docs/index.html (painel autocontido) a partir dos CSVs em data/."""
+
+import json
+import os
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import coletor
+
+RAIZ = Path(__file__).resolve().parent
+TEMPLATE = RAIZ / "painel" / "template.html"
+SAIDA = RAIZ / "docs" / "index.html"
+MAX_ALTERACOES = 300
+
+
+def main() -> None:
+    obs = coletor.ler_csv(coletor.ARQ_OBS)
+    situacao = coletor.ler_csv(coletor.ARQ_SITUACAO)
+    manobras = coletor.ler_csv(coletor.ARQ_MANOBRAS)
+    ocupacao = coletor.ler_csv(coletor.ARQ_OCUPACAO)
+    alteracoes = coletor.ler_csv(coletor.ARQ_ALTERACOES)[-MAX_ALTERACOES:]
+
+    # Berços exibidos: os configurados + qualquer outro que apareça nos dados
+    bercos = [] if coletor.TODOS_BERCOS else sorted(coletor.BERCOS_ALVO)
+    for m in manobras:
+        for b in (m["berco_entrada"], m["berco_saida"]):
+            if b and b not in bercos:
+                bercos.append(b)
+
+    agora = datetime.now(ZoneInfo("America/Sao_Paulo")).replace(microsecond=0)
+    dados = {
+        "gerado_em": agora.isoformat(),
+        "inicio_coleta": obs[0]["lido_em"] if obs else "",
+        "status_barra": obs[-1]["status_area"] if obs else "",
+        "bercos": bercos,
+        "situacao": situacao,
+        "manobras": manobras,
+        "ocupacao": ocupacao,
+        "alteracoes": alteracoes,
+    }
+    js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
+    html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DADOS__*/null", js)
+    SAIDA.parent.mkdir(exist_ok=True)
+    SAIDA.write_text(html, encoding="utf-8")
+    print(f"Painel gerado: {SAIDA.name} ({len(manobras)} manobras)")
+
+
+if __name__ == "__main__":
+    main()

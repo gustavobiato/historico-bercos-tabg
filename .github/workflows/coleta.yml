@@ -36,6 +36,9 @@ jobs:
           LEITURAS_AUSENTE: "2"
         run: python coletor.py
 
+      - name: Gerar painel HTML
+        run: python gerar_painel.py
+
       - name: Guardar HTML para diagnóstico (só se falhar)
         if: failure()
         uses: actions/upload-artifact@v4
@@ -48,7 +51,7 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
+          git add data/ docs/
           if git diff --cached --quiet; then
             echo "Sem alterações."
             exit 0

@@ -38,6 +38,20 @@ Coleta automática, a cada 30 minutos via GitHub Actions, das manobras publicada
 - A linha do tempo é **recalculada do zero a cada execução**. Uma informação que chega
   depois (ex.: a saída do navio anterior publicada mais tarde) corrige as conclusões anteriores.
 
+## Painel
+
+`docs/index.html` é regenerado a cada coleta por `gerar_painel.py`, a partir de
+`painel/template.html`. É um arquivo único, com os dados embutidos, e abre em qualquer
+navegador, inclusive offline. Mostra:
+- a situação atual de cada berço;
+- a linha do tempo de ocupação (7, 30 ou 90 dias);
+- indicadores do período;
+- a tabela de manobras com filtros;
+- as últimas alterações.
+
+Para ter um link fixo, use GitHub Pages (Settings → Pages → Branch `main`, pasta `/docs`).
+Em repositório privado, o Pages exige plano pago (Pro).
+
 ## Como colocar no ar (≈10 min)
 
 1. Crie um repositório no GitHub (ex.: `historico-bercos-tabg`).
