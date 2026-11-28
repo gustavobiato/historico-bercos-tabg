@@ -198,6 +198,13 @@ def nomes_cabecalho(cels) -> list[str]:
     return nomes
 
 
+def nome_navio(txt: str) -> str:
+    """Remove a ficha e o nome repetido: 'RIO GRANDE RIO GRANDE IMO ...' -> 'RIO GRANDE'."""
+    nome = re.split(r"\s+IMO\b", limpa(txt))[0].strip()
+    m = re.fullmatch(r"(.+?)\s+\1", nome)
+    return m.group(1) if m else nome
+
+
 def chave_navio(r: dict) -> str:
     return r.get("imo") or sem_acento(r.get("navio", "")).upper()
 
@@ -251,7 +258,7 @@ def extrair_manobras(html: str, lido_em: datetime) -> tuple[list[dict], int]:
             if col := MAPA_COLUNAS.get(nome):
                 reg[col] = limpa(cel.get_text(" "))
         completo = texto_com_atributos(tr)
-        reg["navio"] = re.split(r"\s+IMO\b", reg["navio"])[0].strip()
+        reg["navio"] = nome_navio(reg["navio"])
         if m := RE_IMO.search(completo):
             reg["imo"] = m.group(1)
         if m := RE_MMSI.search(completo):
@@ -262,6 +269,9 @@ def extrair_manobras(html: str, lido_em: datetime) -> tuple[list[dict], int]:
         if not (reg["berco_saida"] or reg["berco_entrada"]):
             continue
 
+        # Registro das células brutas no log da execução (diagnóstico de layout)
+        print("CELULAS:", " | ".join(f"{n}={limpa(c.get_text(' '))[:40]}"
+                                     for n, c in zip(cabecalho, cels)))
         pob = pob_para_datetime(reg["pob"], lido_em)
         reg.update(lido_em=lido_em.isoformat(), area=area or "",
                    status_area=status_area, pob_iso=pob.isoformat() if pob else "")
