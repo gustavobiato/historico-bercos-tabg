@@ -1,6 +1,6 @@
 # Histórico de manobras – berços do TABG (Praticagem RJ)
 
-Coleta automática, a cada 30 minutos via GitHub Actions, das manobras publicadas em
+Coleta automática, a cada 15 minutos via GitHub Actions, das manobras publicadas em
 <https://praticagem-rj.com.br/> com origem ou destino nos berços **PS-1, PS-2, PP-1 e PP-2**
 (Baía de Guanabara). Os dados ficam em CSV dentro do próprio repositório.
 
@@ -12,6 +12,7 @@ Coleta automática, a cada 30 minutos via GitHub Actions, das manobras publicada
 | `data/manobras.csv` | Uma linha por manobra, com a situação final, o motivo e o horário mais recente publicado. |
 | `data/alteracoes.csv` | Trilha de auditoria: reprogramações, trocas de berço, saída e retorno à lista, mudanças de dados. |
 | `data/ocupacao_bercos.csv` | Períodos de atracação por berço: navio, entrada, saída e horas atracado. |
+| `data/restricoes_barra.csv` | Linha do tempo da barra (Baía de Guanabara): aberta, restrita ou fechada, com início, fim e detalhes publicados. |
 | `data/situacao_bercos.csv` | Foto atual de cada berço: livre/ocupado, navio, saída prevista, próxima entrada. |
 
 ## Regras aplicadas (valem para qualquer berço monitorado)
@@ -55,8 +56,8 @@ Em repositório privado, o Pages exige plano pago (Pro).
 ## Como colocar no ar (≈10 min)
 
 1. Crie um repositório no GitHub (ex.: `historico-bercos-tabg`).
-   - **Privado:** 2.000 min/mês grátis de Actions. A coleta a cada 30 min usa ~1.450 min/mês, então cabe.
-   - **Público:** minutos ilimitados, mas os dados ficam visíveis para qualquer pessoa.
+   - **Público** (configuração atual): minutos de Actions ilimitados e painel no GitHub Pages.
+   - **Privado:** 2.000 min/mês grátis. A coleta a cada 15 min (~2.900 min/mês) não cabe; use 30 min.
 2. Envie estes arquivos (pelo site: *Add file → Upload files*, arrastando a pasta inteira,
    incluindo `.github/`), ou pelo terminal:
    ```bash
@@ -68,7 +69,7 @@ Em repositório privado, o Pages exige plano pago (Pro).
 3. No repositório: **Settings → Actions → General → Workflow permissions →
    "Read and write permissions"** → Save.
 4. Aba **Actions → Coleta Praticagem RJ → Run workflow** para testar na hora.
-   Depois disso, roda sozinho a cada 30 min.
+   Depois disso, roda sozinho a cada 15 min.
 
 ## Ajustes
 
@@ -98,6 +99,6 @@ python coletor.py        # coleta real
 
 ## Uso responsável
 
-São dados públicos, lidos uma vez a cada 30 min com um User-Agent identificado. Antes de
+São dados públicos, lidos uma vez a cada 15 min com um User-Agent identificado. Antes de
 usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticagem
 (atalaiario@praticagem-rj.org.br) e com TI/Segurança.

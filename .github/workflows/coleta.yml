@@ -2,8 +2,8 @@ name: Coleta Praticagem RJ
 
 on:
   schedule:
-    # A cada 30 min (horário UTC; minutos 07 e 37 para fugir do pico das :00)
-    - cron: "7,37 * * * *"
+    # A cada 15 min (minutos 07, 22, 37 e 52 para fugir do pico das :00)
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch: {}   # botão "Run workflow" para rodar na hora
 
 permissions:

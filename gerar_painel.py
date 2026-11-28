@@ -20,6 +20,7 @@ def main() -> None:
     manobras = coletor.ler_csv(coletor.ARQ_MANOBRAS)
     ocupacao = coletor.ler_csv(coletor.ARQ_OCUPACAO)
     alteracoes = coletor.ler_csv(coletor.ARQ_ALTERACOES)[-MAX_ALTERACOES:]
+    barra = coletor.ler_csv(coletor.ARQ_BARRA)
 
     # Berços exibidos: os configurados + qualquer outro que apareça nos dados
     bercos = [] if coletor.TODOS_BERCOS else sorted(coletor.BERCOS_ALVO)
@@ -38,6 +39,7 @@ def main() -> None:
         "manobras": manobras,
         "ocupacao": ocupacao,
         "alteracoes": alteracoes,
+        "barra": barra,
     }
     js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DADOS__*/null", js)
