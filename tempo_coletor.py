@@ -27,37 +27,55 @@ def hora_atual(h: dict, agora: datetime) -> dict:
     return {k: (v[i] if isinstance(v, list) else v) for k, v in h.items()}
 
 
-def ler_ponto(lat: float, lon: float, agora: datetime) -> dict:
-    r = requests.get(URL_TEMPO, params={
-        "latitude": lat, "longitude": lon, "timezone": "America/Sao_Paulo", "wind_speed_unit": "kmh",
-        "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation"},
-        timeout=30)
-    r.raise_for_status()
-    c = r.json()["current"]
-    linha = dict(hora_modelo=c["time"], temp_c=c["temperature_2m"], umidade=c["relative_humidity_2m"],
-                 vento_kmh=c["wind_speed_10m"], vento_dir=c["wind_direction_10m"], rajada_kmh=c["wind_gusts_10m"],
-                 pressao_hpa=c["pressure_msl"], chuva_mm=c["precipitation"])
+def pedir(url: str, params: dict):
+    """GET com tentativas e espera crescente: runners do GitHub compartilham IPs e podem tomar 429."""
+    import time
+    for tentativa, espera in enumerate((0, 8, 20, 45), 1):
+        time.sleep(espera)
+        r = requests.get(url, params=params, timeout=30, headers={"User-Agent": "historico-bercos-tabg (uso pessoal, nao comercial)"})
+        if r.status_code != 429:
+            r.raise_for_status()
+            return r.json()
+        print(f"  429 (tentativa {tentativa}/4)")
+    raise RuntimeError("429 Too Many Requests persistente")
+
+
+def ler_pontos(agora: datetime) -> list[dict]:
+    """Uma única chamada para todos os pontos (a API aceita listas de coordenadas)."""
+    lat = ",".join(str(v[0]) for v in PONTOS.values())
+    lon = ",".join(str(v[1]) for v in PONTOS.values())
+    comum = {"latitude": lat, "longitude": lon, "timezone": "America/Sao_Paulo"}
+    tempo = pedir(URL_TEMPO, {**comum, "wind_speed_unit": "kmh",
+                              "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation"})
+    tempo = tempo if isinstance(tempo, list) else [tempo]
     try:                                    # mar: pode não ter dado no ponto; não é fatal
-        m = requests.get(URL_MAR, params={
-            "latitude": lat, "longitude": lon, "timezone": "America/Sao_Paulo", "forecast_days": 1,
-            "hourly": "wave_height,wave_period,wave_direction,ocean_current_velocity,sea_surface_temperature"}, timeout=30)
-        m.raise_for_status()
-        h = hora_atual(m.json()["hourly"], agora)
-        linha.update(onda_m=h.get("wave_height"), onda_per_s=h.get("wave_period"), onda_dir=h.get("wave_direction"),
-                     corrente_kmh=h.get("ocean_current_velocity"), temp_mar_c=h.get("sea_surface_temperature"))
+        mar = pedir(URL_MAR, {**comum, "forecast_days": 1,
+                              "hourly": "wave_height,wave_period,wave_direction,ocean_current_velocity,sea_surface_temperature"})
+        mar = mar if isinstance(mar, list) else [mar]
     except Exception as e:
         print(f"  mar indisponível ({type(e).__name__}): {e}")
-    return linha
+        mar = [None] * len(tempo)
+    saida = []
+    for nome, t, m in zip(PONTOS, tempo, mar):
+        c = t["current"]
+        linha = dict(lido_em=agora.isoformat(), ponto=nome, hora_modelo=c["time"], temp_c=c["temperature_2m"],
+                     umidade=c["relative_humidity_2m"], vento_kmh=c["wind_speed_10m"], vento_dir=c["wind_direction_10m"],
+                     rajada_kmh=c["wind_gusts_10m"], pressao_hpa=c["pressure_msl"], chuva_mm=c["precipitation"])
+        if m and "hourly" in m:
+            h = hora_atual(m["hourly"], agora)
+            linha.update(onda_m=h.get("wave_height"), onda_per_s=h.get("wave_period"), onda_dir=h.get("wave_direction"),
+                         corrente_kmh=h.get("ocean_current_velocity"), temp_mar_c=h.get("sea_surface_temperature"))
+        saida.append(linha)
+    return saida
 
 
 def main() -> int:
     agora = datetime.now(TZ).replace(microsecond=0)
-    linhas = []
-    for nome, (lat, lon) in PONTOS.items():
-        try:
-            linhas.append({"lido_em": agora.isoformat(), "ponto": nome, **ler_ponto(lat, lon, agora)})
-        except Exception as e:
-            print(f"Falha em {nome} (ignorada): {type(e).__name__}: {e}")
+    try:
+        linhas = ler_pontos(agora)
+    except Exception as e:
+        print(f"Falha na coleta de tempo (ignorada): {type(e).__name__}: {e}")
+        linhas = []
     if linhas:
         ARQ.parent.mkdir(exist_ok=True)
         novo = not ARQ.exists()
