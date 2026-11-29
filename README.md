@@ -155,3 +155,10 @@ A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (mo
 ### Filtro por datas e exportação
 
 Nas abas **Histórico** e **Restrições da barra**, os campos **De / Até** (ou os atalhos 7 d, 30 d, 90 d, 1 ano, Tudo) limitam as ocupações e os eventos AIS ao período: entra tudo que tocou o intervalo. Combina com o filtro de berço e a busca por navio/IMO. **Baixar CSV** exporta os registros exibidos (ocupações ou restrições da barra) (separador `;`, UTF-8 com BOM, pronto para o Excel).
+
+## Segurança
+
+- Nenhum segredo fica no repositório: a chave do AISStream vive só no *secret* `AISSTREAM_API_KEY` e é lida por variável de ambiente.
+- O painel é um HTML estático sem recursos externos, com Content-Security-Policy restritiva (sem rede, sem imagens externas), `noindex` e `no-referrer`. Todo texto vindo do site da Praticagem é escapado antes de entrar no HTML, e o JSON embutido escapa `<`.
+- CSVs exportados neutralizam fórmulas (células iniciadas por `=`, `+`, `-`, `@`).
+- Recomendações de configuração no GitHub: ativar *secret scanning* com *push protection* e alertas do Dependabot; proteger `main` contra *force-push* e exclusão (sem exigir PR, para o bot poder gravar); exigir aprovação para workflows de forks; manter o token do cron-job.org só com permissão *Actions: Read and write* neste repositório e com data de expiração.

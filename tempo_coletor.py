@@ -49,7 +49,6 @@ def previsao(nome: str, t: dict, m: dict | None, agora: datetime) -> list[dict]:
     ht = t.get("hourly") or {}
     hm = (m or {}).get("hourly") or {}
     mar = {h: i for i, h in enumerate(hm.get("time", []))}
-    alvo = agora.strftime("%Y-%m-%dT%H:00")
     ini = (agora - timedelta(hours=HORAS_PASSADO)).strftime("%Y-%m-%dT%H:00")   # horas passadas (modelo)
     fim = (agora + timedelta(hours=HORAS_PREV)).strftime("%Y-%m-%dT%H:00")
     saida = []

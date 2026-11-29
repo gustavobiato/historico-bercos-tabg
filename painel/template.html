@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <title>Berços TABG – Histórico de manobras</title>
 <style>
 .viz-root {
@@ -439,7 +442,7 @@ const terminalDe = b => TERMINAIS[b.slice(0, 2)] || "Ilha d'Água";
 const imoDe = (navio, berco) => (DADOS.ocupacao.find(o => o.berco === berco && o.navio === navio && o.imo) || {}).imo || "";
 const AIS = Object.fromEntries((DADOS.ais || []).map(a => [a.berco, a]));
 const chipAis = a => {
-  const m = { "confirmado": ["ok", "AIS confirma"], "divergente": ["crit", "AIS diverge"], "sem sinal": ["neutro", "AIS sem sinal"], "livre confirmado": ["ok", "AIS: livre"], "saiu": ["warn", "AIS: saída detectada"] }[a.status] || ["neutro", a.status];
+  const m = { "confirmado": ["ok", "AIS confirma"], "divergente": ["crit", "AIS diverge"], "sem sinal": ["neutro", "AIS sem sinal"], "livre confirmado": ["ok", "AIS: livre"], "saiu": ["warn", "AIS: saída detectada"] }[a.status] || ["neutro", esc(a.status)];
   return `<span class="chip ${m[0]}">${m[1]}</span>`;
 };
 const aisHtml = a => !a ? "" : `${chipAis(a)}<div class="sub">${a.status === "saiu" ? `fora do berço às ${fmt(dt(a.saida_ais))}` : a.visto_em ? `visto ${fmt(dt(a.visto_em))}` : ""}${a.status === "divergente" || a.status === "saiu" ? `<br>${esc(a.detalhe)}` : ""}</div>`;
@@ -820,7 +823,7 @@ desenhaGantt(); desenhaKpis(); desenhaTabela();
 // ---- Abas e histórico completo por berço
 const ABAS = { painel: "#aba-painel", historico: "#aba-hist", barra: "#aba-barra", mare: "#aba-mare" };
 function abre(aba) {
-  if (!ABAS[aba]) aba = "painel";
+  if (!Object.hasOwn(ABAS, aba)) aba = "painel";
   Object.entries(ABAS).forEach(([k, sel]) => { $(sel).hidden = k !== aba; });
   document.querySelectorAll(".abas button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === aba)));
   escondeTip(true);
@@ -832,6 +835,8 @@ document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click
 let hFiltro = "";
 function durTxt(h) { return h < 48 ? `${h.toFixed(1).replace(".", ",")} h` : `${(h / 24).toFixed(1).replace(".", ",")} d`; }
 // Filtro de datas (inclusivo, no fuso de Brasília): uma ocupação entra se o intervalo dela toca o período escolhido.
+// CSV: aspas duplicadas e proteção contra injeção de fórmula (células que começam com = + - @ viram texto no Excel)
+const qcsv = v => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
 const dia0 = v => v ? +new Date(v + "T00:00:00-03:00") : null;
 const intervaloH = () => { const de = dia0($("#hDe").value), at = dia0($("#hAte").value); return [de, at === null ? null : at + 864e5]; };
 const INICIO_COLETA = dt(DADOS.inicio_coleta);   // ocupações "antes da coleta" só existem a partir daqui
@@ -901,7 +906,7 @@ $("#hPreset").addEventListener("click", e => { const b = e.target.closest("butto
 ["hDe", "hAte"].forEach(id => $("#" + id).addEventListener("change", () => { hPresetAtual = ""; desenhaHistorico(); }));
 $("#hCsv").addEventListener("click", () => {
   const cab = ["berco", "navio", "imo", "entrada", "saida", "horas_atracado", "calado_chegada", "calado_saida", "agencia", "situacao"];
-  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const q = qcsv;
   const linhas = hVisiveis.slice().sort((a, b) => (a.entrada_pob || "").localeCompare(b.entrada_pob || "")).map(o => {
     const ent = MAN[o.id_entrada] || {}, sai = MAN[o.id_saida] || {};
     return [o.berco, o.navio, o.imo, o.entrada_pob, o.saida_pob, o.horas_atracado, ent.cal, sai.cal, sai.agencia || ent.agencia, o.entrada_situacao || o.saida_situacao].map(q).join(";"); });
@@ -1132,7 +1137,7 @@ $("#bPeriodo").querySelectorAll("button").forEach(b => b.addEventListener("click
   $("#bDe").value = n ? diaStr(new Date(+AGORA - (n - 1) * 864e5)) : ""; $("#bAte").value = n ? diaStr(AGORA) : ""; bPin = null; desenhaBarra(); }));
 ["bDe", "bAte"].forEach(id => $("#" + id).addEventListener("change", () => { bPreset = ""; bPin = null; desenhaBarra(); }));
 $("#bCsv").addEventListener("click", () => {
-  const cab = ["situacao", "inicio", "fim", "duracao_h", "detalhes"], q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const cab = ["situacao", "inicio", "fim", "duracao_h", "detalhes"], q = qcsv;
   const linhas = bVisiveis.slice().reverse().map(p => [p.situacao, p.inicio, p.fim || "em vigor", ((p.fimD - p.ini) / 36e5).toFixed(2).replace(".", ","), p.detalhes].map(q).join(";"));
   const blob = new Blob(["\ufeff" + cab.join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
@@ -1140,6 +1145,7 @@ $("#bCsv").addEventListener("click", () => {
 });
 $("#bSit").addEventListener("change", desenhaBarra);
 abre((location.hash || "").slice(1));
+addEventListener("hashchange", () => abre((location.hash || "").slice(1)));   // links diretos e voltar/avançar do navegador
 let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (!$('#aba-painel').hidden) desenhaGantt(); }, 150); });
 </script>
 </body>
