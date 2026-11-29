@@ -88,7 +88,7 @@ def consolidar(eventos: list[tuple[str, dict]], agora: datetime) -> None:
 async def ouvir(chave: str) -> list[tuple[str, dict]]:
     import websockets
     eventos: list[tuple[str, dict]] = []
-    async with websockets.connect(URL, open_timeout=20) as ws:
+    async with websockets.connect(URL, open_timeout=40, ping_interval=20) as ws:
         await ws.send(json.dumps({"APIKey": chave, "BoundingBoxes": [CAIXA],
                                   "FilterMessageTypes": ["PositionReport", "ShipStaticData"]}))
         fim = asyncio.get_event_loop().time() + DURACAO_S
@@ -111,10 +111,15 @@ def main() -> int:
         print("AISSTREAM_API_KEY ausente: coleta AIS ignorada.")
         return 0
     agora = datetime.now(TZ)
-    try:
-        eventos = asyncio.run(ouvir(chave))
-    except Exception as e:  # piloto: nunca derruba a coleta principal
-        print(f"Falha na coleta AIS (ignorada): {e}")
+    eventos = None
+    for tentativa in range(1, 4):         # o serviço está em beta: tenta de novo
+        try:
+            eventos = asyncio.run(ouvir(chave))
+            break
+        except Exception as e:  # piloto: nunca derruba a coleta principal
+            print(f"AIS tentativa {tentativa}/3 falhou: {type(e).__name__}: {e}")
+    if eventos is None:
+        print("Coleta AIS ignorada nesta rodada.")
         return 0
     consolidar(eventos, agora)
     print(f"AIS: {len(eventos)} mensagens, {len({d['mmsi'] for _, d in eventos})} navios.")
