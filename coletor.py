@@ -208,6 +208,21 @@ def texto_proprio(tr) -> str:
     return re.split(r"\s+POB\s+Navio\b", texto, maxsplit=1)[0].strip()
 
 
+def texto_celula(cel) -> str:
+    """Texto de uma célula SEM tabelas aninhadas.
+
+    Algumas células (ex.: RB) trazem dentro uma tabela com os rebocadores
+    designados, suas tração e bolinhas de status. Isso não pertence aos dados
+    da manobra e, se entrasse, geraria falsas 'alterações'.
+    """
+    copia = BeautifulSoup(str(cel), "html.parser")
+    for t in copia.find_all("table"):
+        t.decompose()
+    texto = limpa(copia.get_text(" "))
+    # Segurança extra, caso a estrutura mude: corta no início da lista de reboque
+    return re.split(r"\s*REBOCADOR\s+FAINAS\b", texto, maxsplit=1)[0].strip()
+
+
 def nomes_cabecalho(cels) -> list[str]:
     nomes, anterior = [], ""
     for c in cels:
@@ -278,7 +293,7 @@ def extrair_manobras(html: str, lido_em: datetime) -> tuple[list[dict], int]:
         reg = {c: "" for c in CAMPOS_OBS}
         for nome, cel in zip(cabecalho, cels):
             if col := MAPA_COLUNAS.get(nome):
-                reg[col] = limpa(cel.get_text(" "))
+                reg[col] = texto_celula(cel)
         completo = texto_com_atributos(tr)
         reg["navio"] = nome_navio(reg["navio"])
         if m := RE_IMO.search(completo):

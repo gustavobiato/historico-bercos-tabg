@@ -243,3 +243,28 @@ def test_status_da_barra_com_tabela_aninhada():
     t = datetime(2026, 11, 28, 18, 0, tzinfo=coletor.TZ)
     obs, _ = coletor.extrair_manobras(html.replace("TECONT3", "PP-1"), t)
     assert "MSC" not in obs[0]["status_area"]
+
+
+def test_celula_rb_com_tabela_de_rebocadores_aninhada():
+    # Como no site: a célula RB traz dentro a tabela de rebocadores
+    rb = ("<table><tr><td>REBOCADOR</td><td>FAINAS 1 ATR 2 DES 3 PON 4 NAV</td></tr>"
+          "<tr><td>SAAM PATAXÓ [52,81] (AZ) ⚪ ⚪ ⚪ ⚪</td></tr></table>")
+    html = pagina(linha("28/11 19:00", "NORDIC RIO", "E", "FUND", "PP-1"))
+    html_rb = html.replace("<td>2</td><td>SAAM</td>", f"<td>{rb}</td><td>SAAM</td>")
+    assert "REBOCADOR" in html_rb
+    t = datetime(2026, 11, 28, 18, 0, tzinfo=coletor.TZ)
+    obs, _ = coletor.extrair_manobras(html_rb, t)
+    assert obs[0]["rb"] == "" and obs[0]["emp_rb"] == "SAAM"
+    assert obs[0]["imo"] == "9351799" and obs[0]["agencia"] == "WIL"
+    # Sem a tabela aninhada, mas com o texto solto, também não passa
+    assert coletor.texto_celula(coletor.BeautifulSoup(
+        "<td>REBOCADOR FAINAS 1 ATR SAAM PATAXÓ</td>", "html.parser").td) == ""
+
+
+def test_aparecer_rebocadores_nao_gera_alteracao(arquivos):
+    rb = "<table><tr><td>REBOCADOR FAINAS 1 ATR</td></tr><tr><td>SAAM PATAXÓ [52,81]</td></tr></table>"
+    l = linha("28/11 22:00", "NORDIC RIO", "E", "FUND", "PP-1")
+    ler("28/11 10:00", l)
+    ler("28/11 11:00", l.replace("<td>2</td><td>SAAM</td>", f"<td>{rb}</td><td>SAAM</td>"))
+    tipos = [a["campo"] for a in csv(arquivos, "alteracoes.csv")]
+    assert "rb" not in tipos
