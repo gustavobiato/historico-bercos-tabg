@@ -81,6 +81,8 @@ ARQ_ALTERACOES = DIR_DADOS / "alteracoes.csv"
 ARQ_OCUPACAO = DIR_DADOS / "ocupacao_bercos.csv"
 ARQ_SITUACAO = DIR_DADOS / "situacao_bercos.csv"
 ARQ_BARRA = DIR_DADOS / "restricoes_barra.csv"
+# Navios já atracados quando a coleta começou (informado manualmente): berco,navio,imo,desde
+ARQ_INICIAIS = DIR_DADOS / "ocupacoes_iniciais.csv"
 
 USER_AGENT = ("Mozilla/5.0 (compatible; historico-bercos-tabg/1.0; "
               "coleta a cada 15 min para registro histórico)")
@@ -570,12 +572,25 @@ def analisar_bercos(manobras: list[dict], lido_em: datetime) -> tuple[list[dict]
         if m["berco_entrada"]:
             eventos.setdefault(m["berco_entrada"], []).append((pob, 1, "E", m))
 
+    iniciais = {r["berco"].strip().upper(): r for r in ler_csv(ARQ_INICIAIS) if r.get("berco")}
+
     ocupacao, situacao = [], []
-    for b in sorted(eventos):
+    for b in sorted(set(eventos) | set(iniciais)):
         ocupante = None                      # manobra de entrada do navio no berço
         periodos = []
-        for pob, _, tipo, m in sorted(eventos[b], key=lambda e: (e[0], e[1])):
+        if b in iniciais:                    # navio já atracado no início da coleta
+            ini = iniciais[b]
+            ocupante = dict(navio=ini["navio"], imo=ini.get("imo", ""), situacao=REALIZADA_CONFIRMADA,
+                            id="", _inicial=True)
+            periodos.append(dict(berco=b, navio=ini["navio"], imo=ini.get("imo", ""),
+                                 entrada_pob=ini["desde"], entrada_situacao="já atracado no início da coleta",
+                                 observacao="já atracado quando a coleta começou (informado)"))
+        for pob, _, tipo, m in sorted(eventos.get(b, []), key=lambda e: (e[0], e[1])):
             if tipo == "E":
+                if ocupante and ocupante.get("_inicial") and chave_navio(ocupante) != chave_navio(m):
+                    # O atracado inicial deixou o berço sem a saída ter sido lida.
+                    periodos[-1].update(saida_pob=m["pob_final"], saida_situacao="saída não registrada")
+                    ocupante = None
                 if ocupante and chave_navio(ocupante) != chave_navio(m):
                     # Nova entrada sem saída do anterior => anterior não entrou.
                     ocupante.update(situacao=TROCA_NAVIO, substituida_por=m["navio"],
@@ -596,10 +611,16 @@ def analisar_bercos(manobras: list[dict], lido_em: datetime) -> tuple[list[dict]
                     if ocupante["situacao"] == REALIZADA_PROVAVEL:
                         ocupante["situacao"] = REALIZADA_CONFIRMADA
                     p = periodos[-1]
-                    p["entrada_situacao"] = ocupante["situacao"]
+                    if not ocupante.get("_inicial"):
+                        p["entrada_situacao"] = ocupante["situacao"]
                 elif ocupante is None:
                     p = dict(berco=b, navio=m["navio"], imo=m["imo"],
                              observacao="já estava atracado antes do início da coleta")
+                    periodos.append(p)
+                elif ocupante.get("_inicial"):
+                    periodos[-1].update(saida_pob=m["pob_final"], saida_situacao="saída não registrada")
+                    p = dict(berco=b, navio=m["navio"], imo=m["imo"],
+                             observacao="já estava atracado; entrada não registrada")
                     periodos.append(p)
                 else:
                     # Sai um navio diferente do esperado: o esperado não entrou.

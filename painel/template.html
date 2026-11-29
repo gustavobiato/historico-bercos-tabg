@@ -239,6 +239,7 @@ $("#barra").innerHTML = barraAtual
   : `<div class="det">${esc(DADOS.status_barra || "")}</div>`;
 
 // ------------------------------------------------------------ cards
+const imoDe = (navio, berco) => (DADOS.ocupacao.find(o => o.berco === berco && o.navio === navio && o.imo) || {}).imo || "";
 const sitPorBerco = Object.fromEntries(DADOS.situacao.map(s => [s.berco, s]));
 $("#cards").innerHTML = DADOS.bercos.map(b => {
   const s = sitPorBerco[b] || {};
@@ -266,7 +267,7 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
   }
   if (!linhas.length) linhas.push(["", "Nenhuma manobra publicada"]);
   return `<article class="card"><div class="top"><span class="berco">${esc(b)}<small style="display:block;font-weight:400;font-size:11px;color:var(--text-secondary)">${b.startsWith("PG") ? "Píer de GNL" : "Ilha d'Água"}</small></span>${chip}</div>
-    ${ocupado ? `<div class="navio">${esc(s.navio)}</div>` : ""}
+    ${ocupado ? `<div class="navio">${esc(s.navio)}</div>${imoDe(s.navio, b) ? `<div class="sub">IMO ${esc(imoDe(s.navio, b))}</div>` : ""}` : ""}
     <dl>${linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${extras.join("")}</article>`;
 }).join("");
 
@@ -373,10 +374,10 @@ function desenhaGantt() {
     const p = ps.find(q => q._id === r.dataset.id);
     const ent = MAN[p.id_entrada] || {}, sai = MAN[p.id_saida] || {};
     const html = `<b>${esc(p.navio)} · ${esc(p.berco)}</b>
-      Agência: ${esc(sai.agencia || ent.agencia || "–")}<br>
+      ${p.imo ? `IMO ${esc(p.imo)}<br>` : ""}      Agência: ${esc(sai.agencia || ent.agencia || "–")}<br>
       Calado chegada: ${cal(ent.cal)} · saída: ${cal(sai.cal)}<br>
       ${nomesTugs(sai) || nomesTugs(ent) ? `Rebocadores: ${nomesTugs(sai) || nomesTugs(ent)}<br>` : ""}
-      Entrada: ${p.entrada_pob ? fmt(dt(p.entrada_pob)) : "antes da coleta"}<br>
+      Entrada: ${p.entrada_pob ? fmt(dt(p.entrada_pob)) + (p.observacao && !p.id_entrada ? " (início da coleta)" : "") : "antes da coleta"}<br>
       Saída: ${p.saida_pob ? fmt(dt(p.saida_pob)) : "não publicada"}<br>
       ${p.horas_atracado ? `Atracado: ${p.horas_atracado.replace(".", ",")} h<br>` : ""}
       ${p.entrada_situacao ? `Entrada: ${esc(p.entrada_situacao)}` : esc(p.observacao || "")}`;
@@ -431,7 +432,7 @@ function desenhaTabela() {
     .sort((a, z) => (z.pob_final || "").localeCompare(a.pob_final || ""));
   $("#tbody").innerHTML = linhas.length ? linhas.map(m => `<tr${tugsDe(m).length ? ' class="semb"' : ""}>
       <td class="num">${fmt(dt(m.pob_final))}</td>
-      <td><b>${esc(m.navio)}</b>${m.substituida_por ? `<div class="sub">substituído por ${esc(m.substituida_por)}</div>` : ""}${m.substitui ? `<div class="sub">no lugar de ${esc(m.substitui)}</div>` : ""}
+      <td><b>${esc(m.navio)}</b>${m.imo ? `<div class="sub">IMO ${esc(m.imo)}</div>` : ""}${m.substituida_por ? `<div class="sub">substituído por ${esc(m.substituida_por)}</div>` : ""}${m.substitui ? `<div class="sub">no lugar de ${esc(m.substitui)}</div>` : ""}
         <div class="mob">${MOV[m.movimento] || esc(m.movimento)} · ${esc(m.de || "–")} → ${esc(m.para || "–")}<br>Calado ${cal(m.cal)} · ${esc(m.agencia || "–")}<br>${chipSituacao(m.situacao)}</div></td>
       <td class="col-x" title="${MOV[m.movimento] || ""}">${esc(m.movimento)}</td>
       <td class="col-x">${esc(m.de || "–")} → ${esc(m.para || "–")}</td>
