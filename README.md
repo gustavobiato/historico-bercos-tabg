@@ -119,3 +119,8 @@ usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticage
 ## Navios já atracados no início da coleta
 
 `data/ocupacoes_iniciais.csv` (`berco,navio,imo,desde`) registra, manualmente, navios que já estavam atracados quando a coleta começou (ex.: EXPERIENCE, IMO 9638525, no PG-2). O berço fica ocupado desde essa data até a saída (S) do mesmo navio ou a entrada de outro. O IMO também aparece nos cartões, no balão da linha do tempo e na tabela.
+
+## Abas do painel
+
+- **Painel**: situação atual, linha do tempo, manobras e alterações recentes.
+- **Histórico por berço** (`#historico` na URL): todas as ocupações de cada berço desde o início da coleta, da mais recente para a mais antiga, com IMO, entrada, saída, permanência, calado, agência e situação. Filtro por berço e busca por navio/IMO.
