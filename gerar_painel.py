@@ -2,7 +2,7 @@
 
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -30,6 +30,15 @@ def main() -> None:
                 bercos.append(b)
 
     agora = datetime.now(ZoneInfo("America/Sao_Paulo")).replace(microsecond=0)
+
+    # Maré (extremos da tábua do CHM): só a janela útil ao painel (-100 d, +6 d)
+    mare = []
+    for arq in sorted(coletor.DIR_DADOS.glob("mare_extremos_*.csv")):
+        mare += [[r["data_hora"], float(r["altura_m"]), r["tipo"]] for r in coletor.ler_csv(arq)]
+    mare.sort()
+    ini_m, fim_m = (agora - timedelta(days=100)).isoformat(), (agora + timedelta(days=6)).isoformat()
+    idx = [i for i, r in enumerate(mare) if ini_m <= r[0] <= fim_m]
+    mare = mare[max(idx[0] - 1, 0): idx[-1] + 2] if idx else []
     dados = {
         "gerado_em": agora.isoformat(),
         "inicio_coleta": obs[0]["lido_em"] if obs else "",
@@ -40,6 +49,7 @@ def main() -> None:
         "ocupacao": ocupacao,
         "alteracoes": alteracoes,
         "barra": barra,
+        "mare": mare,
     }
     js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DADOS__*/null", js)

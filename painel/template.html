@@ -132,6 +132,8 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
 .hist-cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
 .hist-cab .rs { color: var(--text-secondary); font-size: 12px; }
 .hist-berco { margin: 0; }
+.mare-agora { margin-top: 6px; font-size: 13px; color: var(--text-secondary); }
+.mare-agora b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .faixa { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 12px 0 8px; background: var(--surface-2); }
 .faixa i { display: block; height: 100%; min-width: 2px; border-right: 2px solid var(--surface-1); }
 .faixa i:last-child { border-right: 0; }
@@ -149,6 +151,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     <h1>Berços TABG · Histórico de manobras</h1>
     <div class="sub" id="atualizado"></div>
     <div class="barra" id="barra"></div>
+    <div class="mare-agora" id="mareAgora"></div>
   </header>
 
   <nav class="abas" role="tablist" aria-label="Seções">
@@ -177,6 +180,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       <span><i style="background:var(--good)"></i>Barra aberta</span>
       <span><i style="background:var(--warning)"></i>Barra restrita</span>
       <span><i style="background:var(--critical)"></i>Barra fechada</span>
+      <span><i style="background:var(--series-1-soft);border-top:2px solid var(--series-1);height:8px"></i>Maré (previsão CHM, Ilha Fiscal)</span>
     </div>
   </section>
 
@@ -308,6 +312,26 @@ $("#barra").innerHTML = barraAtual
   : `<div class="det">${esc(DADOS.status_barra || "")}</div>`;
 
 // ------------------------------------------------------------ cards
+// ------------------------------------------------------------ maré (tábua do CHM, Ilha Fiscal)
+const MARE = (DADOS.mare || []).map(r => ({ t: +dt(r[0]), h: r[1], tipo: r[2] }));
+function alturaMare(ms) {                       // meia-cosseno entre extremos consecutivos
+  if (MARE.length < 2 || ms < MARE[0].t || ms > MARE[MARE.length - 1].t) return null;
+  let lo = 0, hi = MARE.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (MARE[m].t <= ms) lo = m; else hi = m; }
+  const a = MARE[lo], b = MARE[hi], f = (ms - a.t) / (b.t - a.t);
+  return a.h + (b.h - a.h) * (1 - Math.cos(Math.PI * f)) / 2;
+}
+const m2 = v => v.toFixed(2).replace(".", ",") + " m";
+(function mareAgora() {
+  const h = alturaMare(+AGORA);
+  if (h === null) { $("#mareAgora").style.display = "none"; return; }
+  const sobe = alturaMare(+AGORA + 6e5) > h;
+  const prox = MARE.find(r => r.t > +AGORA);
+  $("#mareAgora").innerHTML = `Maré <b>${m2(h)}</b> ${sobe ? "↑ enchendo" : "↓ vazando"}`
+    + (prox ? ` · próxima ${prox.tipo} <b>${fmt(new Date(prox.t)).slice(-5)}</b> (${m2(prox.h)})` : "")
+    + ` <span style="opacity:.7">· previsão CHM, Ilha Fiscal</span>`;
+})();
+
 const TERMINAIS = { PG: "Píer de GNL", IR: "Ilha Redonda", IC: "Ilha Comprida" };
 const terminalDe = b => TERMINAIS[b.slice(0, 2)] || "Ilha d'Água";
 const imoDe = (navio, berco) => (DADOS.ocupacao.find(o => o.berco === berco && o.navio === navio && o.imo) || {}).imo || "";
@@ -384,7 +408,9 @@ function desenhaGantt() {
   const el = $("#gantt");
   const W = el.clientWidth || 600, rotulo = 56, linha = 34, topo = 22;
   const ini = new Date(AGORA - dias * 864e5), fim = new Date(+AGORA + 2 * 864e5);
-  const linhas = BARRA.length ? 1 : 0;
+  const temMare = MARE.length > 1, temBarra = BARRA.length > 0;
+  const linhas = (temMare ? 1 : 0) + (temBarra ? 1 : 0);
+  const yBarra = topo + (temMare ? linha : 0);
   const H = topo + (DADOS.bercos.length + linhas) * linha + 4;
   const x = d => rotulo + (d - ini) / (fim - ini) * (W - rotulo - 4);
   const clamp = d => new Date(Math.min(Math.max(d, ini), fim));
@@ -402,8 +428,24 @@ function desenhaGantt() {
   }
 
   const ps = periodos();
-  if (linhas) {
-    const y = topo;
+  if (temMare) {
+    const y = topo, HMIN = -0.2, HMAX = 1.6, py = h => y + linha - 4 - (h - HMIN) / (HMAX - HMIN) * (linha - 10);
+    let d = "", ult = null;
+    for (let t = +ini; t <= +fim; t += 18e5) {
+      const h = alturaMare(t); if (h === null) continue;
+      d += (d ? " L" : "M") + x(new Date(t)).toFixed(1) + " " + py(h).toFixed(1); ult = t;
+    }
+    if (d) {
+      const x0 = d.slice(1).split(" L")[0].split(" ")[0];
+      svg += `<text x="0" y="${y + linha / 2 + 4}" font-size="12" font-weight="600" fill="var(--text-secondary)">MARÉ</text>`;
+      svg += `<path d="${d} L${x(new Date(ult)).toFixed(1)} ${y + linha - 4} L${x0} ${y + linha - 4} Z" fill="var(--series-1-soft)" opacity=".7"/>`;
+      svg += `<path d="${d}" fill="none" stroke="var(--series-1)" stroke-width="1.5"/>`;
+      svg += `<line x1="${rotulo}" x2="${W}" y1="${y + linha}" y2="${y + linha}" stroke="var(--border)"/>`;
+      svg += `<rect class="hitm" x="${rotulo}" y="${y}" width="${W - rotulo}" height="${linha}" fill="transparent"/>`;
+    }
+  }
+  if (temBarra) {
+    const y = yBarra;
     svg += `<text x="0" y="${y + linha / 2 + 4}" font-size="12" font-weight="600" fill="var(--text-secondary)">BARRA</text>`;
     svg += `<line x1="${rotulo}" x2="${W}" y1="${y + linha}" y2="${y + linha}" stroke="var(--border)"/>`;
     BARRA.forEach((p, k) => {
@@ -434,6 +476,17 @@ function desenhaGantt() {
   svg += `<line x1="${xa}" x2="${xa}" y1="${topo - 6}" y2="${H}" stroke="var(--critical)" stroke-width="2"/></svg>`;
   el.innerHTML = svg;
 
+  const hm = el.querySelector(".hitm");
+  if (hm) {
+    const msAt = ev => { const bb = el.getBoundingClientRect(); const xx = (ev.clientX - bb.left) * (W / bb.width);
+      return +ini + (xx - rotulo) / (W - rotulo - 4) * (fim - ini); };
+    const htmlMare = ev => { const ms = msAt(ev), h = alturaMare(ms); if (h === null) return "";
+      const sobe = alturaMare(ms + 6e5) > h;
+      return `<b>Maré ${m2(h)}</b>${fmt(new Date(ms))} · ${sobe ? "enchendo" : "vazando"}<br>Previsão CHM (Ilha Fiscal)`; };
+    hm.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) { const h = htmlMare(e); if (h) mostraTip(e, h, false); } });
+    hm.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") escondeTip(); });
+    hm.addEventListener("click", e => { e.stopPropagation(); const h = htmlMare(e); if (h) mostraTip(e, h, true); });
+  }
   el.querySelectorAll(".hitb").forEach(r => {
     const p = BARRA[+r.dataset.k];
     const html = `<b>Barra ${esc(p.situacao.toLowerCase())}</b>
