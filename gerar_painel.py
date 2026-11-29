@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import ais_validacao
 import coletor
 
 RAIZ = Path(__file__).resolve().parent
@@ -54,6 +55,9 @@ def main() -> None:
     if arq_p.exists():
         prev = [[r["ponto"], r["hora"]] + [r[c] for c in ("vento_kmh", "rajada_kmh", "chuva_mm", "onda_m", "onda_per_s", "corrente_kmh")]
                 for r in coletor.ler_csv(arq_p)]
+    # Validação pelo AIS (geofences definidas em data/bercos_geofence.csv)
+    ais = ais_validacao.validar(situacao, agora)
+    ais_validacao.gravar(ais)
     dados = {
         "gerado_em": agora.isoformat(),
         "inicio_coleta": obs[0]["lido_em"] if obs else "",
@@ -66,6 +70,7 @@ def main() -> None:
         "barra": barra,
         "mare": mare,
         "tempo": tempo,
+        "ais": ais,
         "previsao": prev,
     }
     js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
