@@ -42,6 +42,10 @@ jobs:
           AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
         run: python ais_coletor.py
 
+      - name: Coletar tempo e mar (Open-Meteo, opcional)
+        continue-on-error: true
+        run: python tempo_coletor.py
+
       - name: Gerar painel HTML
         run: python gerar_painel.py
 
