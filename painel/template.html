@@ -132,6 +132,11 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
 .hist-cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
 .hist-cab .rs { color: var(--text-secondary); font-size: 12px; }
 .hist-berco { margin: 0; }
+.faixa { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 12px 0 8px; background: var(--surface-2); }
+.faixa i { display: block; height: 100%; min-width: 2px; border-right: 2px solid var(--surface-1); }
+.faixa i:last-child { border-right: 0; }
+#aba-barra { display: grid; gap: 16px; min-width: 0; }
+#aba-barra[hidden] { display: none; }
 #hBerco { flex-wrap: wrap; max-width: 100%; }
 #hBerco button { white-space: nowrap; padding: 6px 10px; }
 #hBusca { min-width: 0; flex: 1 1 180px; }
@@ -149,6 +154,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
   <nav class="abas" role="tablist" aria-label="Seções">
     <button role="tab" id="tab-painel" aria-controls="aba-painel" aria-selected="true" data-aba="painel">Painel</button>
     <button role="tab" id="tab-hist" aria-controls="aba-hist" aria-selected="false" data-aba="historico">Histórico por berço</button>
+    <button role="tab" id="tab-barra" aria-controls="aba-barra" aria-selected="false" data-aba="barra">Restrições da barra</button>
   </nav>
 
   <div id="aba-painel" role="tabpanel" aria-labelledby="tab-painel">
@@ -212,6 +218,36 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       <div class="sub" id="hResumo"></div>
     </section>
     <div id="hLista"></div>
+  </div>
+
+  <div id="aba-barra" role="tabpanel" aria-labelledby="tab-barra" hidden>
+    <section class="panel">
+      <div class="filtros">
+        <h2 style="margin:0;flex:1">Histórico das restrições da barra</h2>
+        <div class="seg" id="bPeriodo" role="group" aria-label="Período">
+          <button data-d="7" aria-pressed="true">7 d</button>
+          <button data-d="30">30 d</button>
+          <button data-d="0">Tudo</button>
+        </div>
+        <select id="bSit" aria-label="Situação"><option value="">Todas as situações</option>
+          <option>ABERTA</option><option>RESTRITA</option><option>FECHADA</option></select>
+      </div>
+      <div class="sub" id="bResumo"></div>
+      <div id="bFaixa" class="faixa" role="img"></div>
+      <div class="legenda">
+        <span><i style="background:var(--good)"></i>Aberta</span>
+        <span><i style="background:var(--warning)"></i>Restrita</span>
+        <span><i style="background:var(--critical)"></i>Fechada</span>
+      </div>
+    </section>
+    <section class="kpis" id="bKpis" aria-label="Tempo em cada situação"></section>
+    <section class="panel">
+      <h2>Registros</h2>
+      <div class="tabela"><table>
+        <thead><tr><th>Situação</th><th>Início</th><th class="col-x">Fim</th><th class="col-x">Duração</th><th class="col-x">Detalhes</th></tr></thead>
+        <tbody id="bTbody"></tbody>
+      </table></div>
+    </section>
   </div>
 
   <footer>Fonte: praticagem-rj.com.br · coleta automática a cada 15 min · situações “prováveis” são inferidas pela saída da lista e pela sequência de manobras do berço.</footer>
@@ -504,13 +540,14 @@ $("#restricoes").innerHTML = BARRA.length ? BARRA.slice().reverse().slice(0, 40)
 desenhaGantt(); desenhaKpis(); desenhaTabela();
 
 // ---- Abas e histórico completo por berço
+const ABAS = { painel: "#aba-painel", historico: "#aba-hist", barra: "#aba-barra" };
 function abre(aba) {
-  const h = aba === "historico";
-  $("#aba-painel").hidden = h; $("#aba-hist").hidden = !h;
+  if (!ABAS[aba]) aba = "painel";
+  Object.entries(ABAS).forEach(([k, sel]) => { $(sel).hidden = k !== aba; });
   document.querySelectorAll(".abas button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === aba)));
   escondeTip(true);
-  if (h) desenhaHistorico(); else desenhaGantt();
-  history.replaceState(null, "", h ? "#historico" : location.pathname + location.search);
+  if (aba === "historico") desenhaHistorico(); else if (aba === "barra") desenhaBarra(); else desenhaGantt();
+  history.replaceState(null, "", aba === "painel" ? location.pathname + location.search : "#" + aba);
 }
 document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => abre(b.dataset.aba)));
 
@@ -557,7 +594,38 @@ function desenhaHistorico() {
   $("#hResumo").textContent = `${total} ocupações desde ${fmt(dt(DADOS.inicio_coleta), true)} (início da coleta). Mais recentes primeiro.`;
 }
 $("#hBusca").addEventListener("input", desenhaHistorico);
-if (location.hash === "#historico") abre("historico");
+
+// ---- Histórico das restrições da barra
+let bDias = 7;
+function desenhaBarra() {
+  const fim = AGORA, ini = bDias ? new Date(AGORA - bDias * 864e5) : (BARRA[0] ? BARRA[0].ini : AGORA);
+  const sit = $("#bSit").value;
+  $("#bPeriodo").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.d === bDias)));
+  const recorta = p => ({ ...p, a: new Date(Math.max(p.ini, ini)), z: new Date(Math.min(p.fimD, fim)) });
+  const noPeriodo = BARRA.map(recorta).filter(p => p.z > p.a);
+  const tot = { ABERTA: 0, RESTRITA: 0, FECHADA: 0 };
+  noPeriodo.forEach(p => { if (p.situacao in tot) tot[p.situacao] += p.z - p.a; });
+  const janela = fim - ini || 1;
+  $("#bFaixa").innerHTML = noPeriodo.map(p => `<i title="Barra ${esc(p.situacao.toLowerCase())}: ${fmt(p.a)} → ${fmt(p.z)}" style="width:${((p.z - p.a) / janela * 100).toFixed(3)}%;background:${COR_BARRA[p.situacao] || "var(--text-secondary)"}"></i>`).join("");
+  $("#bFaixa").setAttribute("aria-label", "Linha do tempo da barra no período");
+  const pct = v => (v / janela * 100).toFixed(0).replace(".", ",") + "%";
+  const cobre = noPeriodo.length ? Math.min(...noPeriodo.map(p => +p.a)) : +fim;
+  $("#bResumo").textContent = `Período: ${fmt(ini, true)} → ${fmt(fim, true)}. ` + (cobre - ini > 36e5 ? "Registros começam em " + fmt(new Date(cobre), true) + " (início da coleta). " : "");
+  $("#bKpis").innerHTML = [["ABERTA", "Barra aberta", "var(--good)"], ["RESTRITA", "Barra restrita", "var(--warning)"], ["FECHADA", "Barra fechada", "var(--critical)"]]
+    .map(([k, r, c]) => `<div class="panel kpi"><div class="v">${durH(0, tot[k])}</div><div class="l"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:6px"></i>${r} · ${pct(tot[k])} do período</div></div>`).join("");
+  const regs = BARRA.slice().reverse().filter(p => !sit || p.situacao === sit)
+    .filter(p => bDias === 0 || p.fimD > ini);
+  $("#bTbody").innerHTML = regs.length ? regs.map(p => `<tr>
+      <td>${chipBarra(p.situacao)}<div class="mob">${p.fim ? "até " + fmt(p.fimD, true) : "em vigor"} · ${durH(p.ini, p.fimD)}${p.detalhes ? "<br>" + esc(p.detalhes) : ""}</div></td>
+      <td class="num">${fmt(p.ini, true)}</td>
+      <td class="num col-x">${p.fim ? fmt(p.fimD, true) : "em vigor"}</td>
+      <td class="num col-x">${durH(p.ini, p.fimD)}</td>
+      <td class="col-x" style="white-space:normal;min-width:240px">${esc(p.detalhes || "–")}</td></tr>`).join("")
+    : '<tr><td colspan="5" class="vazio">Nenhum registro no período.</td></tr>';
+}
+$("#bPeriodo").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { bDias = +b.dataset.d; desenhaBarra(); }));
+$("#bSit").addEventListener("change", desenhaBarra);
+abre((location.hash || "").slice(1));
 let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (!$('#aba-painel').hidden) desenhaGantt(); }, 150); });
 </script>
 </body>
