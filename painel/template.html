@@ -409,6 +409,12 @@ const m2 = v => v.toFixed(2).replace(".", ",") + " m";
 const TERMINAIS = { PG: "Píer de GNL", IR: "Ilha Redonda", IC: "Ilha Comprida" };
 const terminalDe = b => TERMINAIS[b.slice(0, 2)] || "Ilha d'Água";
 const imoDe = (navio, berco) => (DADOS.ocupacao.find(o => o.berco === berco && o.navio === navio && o.imo) || {}).imo || "";
+const AIS = Object.fromEntries((DADOS.ais || []).map(a => [a.berco, a]));
+const chipAis = a => {
+  const m = { "confirmado": ["ok", "AIS confirma"], "divergente": ["crit", "AIS diverge"], "sem sinal": ["neutro", "AIS sem sinal"], "livre confirmado": ["ok", "AIS: livre"] }[a.status] || ["neutro", a.status];
+  return `<span class="chip ${m[0]}">${m[1]}</span>`;
+};
+const aisHtml = a => !a ? "" : `${chipAis(a)}<div class="sub">${a.visto_em ? `visto ${fmt(dt(a.visto_em))}` : ""}${a.status === "divergente" ? `<br>${esc(a.detalhe)}` : ""}</div>`;
 const sitPorBerco = Object.fromEntries(DADOS.situacao.map(s => [s.berco, s]));
 $("#cards").innerHTML = DADOS.bercos.map(b => {
   const s = sitPorBerco[b] || {};
@@ -434,6 +440,7 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
       + `<div class="sub">${[ent.cal && "calado " + cal(ent.cal), ent.agencia && esc(ent.agencia)].filter(Boolean).join(" · ")}</div>`]);
     if (tugsDe(ent).length) extras.push(rebHTML(ent, "Rebocadores da próx. entrada"));
   }
+  if (AIS[b]) linhas.push(["AIS", aisHtml(AIS[b])]);
   if (!linhas.length) linhas.push(["", "Nenhuma manobra publicada"]);
   return `<article class="card"><div class="top"><span class="berco">${esc(b)}<small style="display:block;font-weight:400;font-size:11px;color:var(--text-secondary)">${terminalDe(b)}</small></span>${chip}</div>
     ${ocupado ? `<div class="navio">${esc(s.navio)}</div>${imoDe(s.navio, b) ? `<div class="sub">IMO ${esc(imoDe(s.navio, b))}</div>` : ""}` : ""}
