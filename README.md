@@ -137,11 +137,11 @@ usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticage
 No painel, a maré aparece como curva na linha do tempo (linha MARÉ; passe o mouse ou toque para ver a altura e se está enchendo ou vazando) e como resumo no topo (altura agora, tendência e próximo extremo). O `gerar_painel.py` embute só os extremos de ~100 dias atrás a 6 dias à frente; a curva é recalculada no navegador por meia-cosseno.
 
 - **Zoom** na linha do tempo e no gráfico de maré: botões ◀ − + ▶ Restaurar, arrasto horizontal para mover e Ctrl/⌘ + roda do mouse para ampliar. A grade passa de dias para horas conforme o zoom.
-- **Maré** (`#mare` na URL): curva prevista com extremos rotulados, altura hora a hora de qualquer dia e tabela de preamares/baixa-mares dos próximos 7 dias.
+- **Forecast** (`#mare` na URL; antes "Maré"): curva prevista com extremos rotulados, altura hora a hora de qualquer dia e tabela de preamares/baixa-mares dos próximos 7 dias.
 
 ## Tempo e mar
 
-A aba **Maré** mostra vento, rajada, chuva, onda, corrente e temperatura (modelo Open-Meteo.com, CC BY 4.0) para Ilha Fiscal e Ilha d'Água, lidos a cada coleta em `data/tempo_atual.csv`, com previsão das próximas 48 h em `data/tempo_previsao.csv` (sobrescrita a cada coleta). São valores de modelo, não de sensor local.
+A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (modelo Open-Meteo.com, CC BY 4.0) para Ilha Fiscal e Ilha d'Água, lidos a cada coleta em `data/tempo_atual.csv`, com previsão das próximas 48 h em `data/tempo_previsao.csv` (sobrescrita a cada coleta). São valores de modelo, não de sensor local.
 
 ## Validação pelo AIS
 
