@@ -1,7 +1,7 @@
 # Histórico de manobras – berços do TABG (Praticagem RJ)
 
 Coleta automática, a cada 15 minutos via GitHub Actions, das manobras publicadas em
-<https://praticagem-rj.com.br/> com origem ou destino nos berços **PS-1, PS-2, PP-1 e PP-2** (Ilha d'Água) e **PG-1 e PG-2** (Píer de GNL)
+<https://praticagem-rj.com.br/> com origem ou destino nos berços **PS-1, PS-2, PP-1 e PP-2** (Ilha d'Água) **PG-1 e PG-2** (Píer de GNL), **IR-1** (Ilha Redonda) e **IC-1** (Ilha Comprida)
 (Baía de Guanabara). Os dados ficam em CSV dentro do próprio repositório.
 
 ## Arquivos gerados

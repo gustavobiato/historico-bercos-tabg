@@ -272,6 +272,8 @@ $("#barra").innerHTML = barraAtual
   : `<div class="det">${esc(DADOS.status_barra || "")}</div>`;
 
 // ------------------------------------------------------------ cards
+const TERMINAIS = { PG: "Píer de GNL", IR: "Ilha Redonda", IC: "Ilha Comprida" };
+const terminalDe = b => TERMINAIS[b.slice(0, 2)] || "Ilha d'Água";
 const imoDe = (navio, berco) => (DADOS.ocupacao.find(o => o.berco === berco && o.navio === navio && o.imo) || {}).imo || "";
 const sitPorBerco = Object.fromEntries(DADOS.situacao.map(s => [s.berco, s]));
 $("#cards").innerHTML = DADOS.bercos.map(b => {
@@ -299,7 +301,7 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
     if (tugsDe(ent).length) extras.push(rebHTML(ent, "Rebocadores da próx. entrada"));
   }
   if (!linhas.length) linhas.push(["", "Nenhuma manobra publicada"]);
-  return `<article class="card"><div class="top"><span class="berco">${esc(b)}<small style="display:block;font-weight:400;font-size:11px;color:var(--text-secondary)">${b.startsWith("PG") ? "Píer de GNL" : "Ilha d'Água"}</small></span>${chip}</div>
+  return `<article class="card"><div class="top"><span class="berco">${esc(b)}<small style="display:block;font-weight:400;font-size:11px;color:var(--text-secondary)">${terminalDe(b)}</small></span>${chip}</div>
     ${ocupado ? `<div class="navio">${esc(s.navio)}</div>${imoDe(s.navio, b) ? `<div class="sub">IMO ${esc(imoDe(s.navio, b))}</div>` : ""}` : ""}
     <dl>${linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${extras.join("")}</article>`;
 }).join("");
@@ -547,7 +549,7 @@ function desenhaHistorico() {
     }).join("");
     return `<section class="panel hist-berco">
       <div class="hist-cab"><h2 style="margin:0">${esc(b)}</h2>
-        <span class="rs">${b.startsWith("PG") ? "Píer de GNL" : "Ilha d'Água"} · ${ps.length} ocupaç${ps.length === 1 ? "ão" : "ões"}${horas ? " · " + durTxt(horas) + " atracado" : ""}</span></div>
+        <span class="rs">${terminalDe(b)} · ${ps.length} ocupaç${ps.length === 1 ? "ão" : "ões"}${horas ? " · " + durTxt(horas) + " atracado" : ""}</span></div>
       ${ps.length ? `<div class="tabela"><table>
         <thead><tr><th>Navio</th><th>Entrada</th><th class="col-x">Saída</th><th class="col-x">Permanência</th><th class="col-x">Calado</th><th class="col-x">Agência</th><th class="col-x">Situação</th></tr></thead>
         <tbody>${linhas}</tbody></table></div>` : '<p class="vazio">Nenhuma ocupação registrada.</p>'}</section>`;

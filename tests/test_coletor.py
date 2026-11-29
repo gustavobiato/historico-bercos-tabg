@@ -344,3 +344,16 @@ def test_saida_do_navio_inicial_fecha_periodo(arquivos):
     oc = [p for p in csv(arquivos, "ocupacao_bercos.csv") if p["berco"] == "PG-2"]
     assert len(oc) == 1 and oc[0]["navio"] == "EXPERIENCE"
     assert oc[0]["saida_pob"].startswith("2026-11-29T14:00") and oc[0]["entrada_pob"].startswith("2026-11-28T18:22")
+
+
+@pytest.mark.parametrize("txt,esperado", [
+    ("PS1", "PS-1"), ("PS 1", "PS-1"), ("ps-1", "PS-1"), ("PS–1", "PS-1"), ("P S 2", "P S 2"),
+    ("PP 2", "PP-2"), ("PG1", "PG-1"), ("IR 1", "IR-1"), ("ic1", "IC-1"), ("IC-01", "IC-1"),
+    ("TECONT3", "TECONT3"), ("A4", "A4")])
+def test_normaliza_codigo_de_berco(txt, esperado):
+    assert coletor.local(txt) == esperado
+
+
+def test_bercos_ilha_redonda_e_comprida_monitorados():
+    assert coletor.berco("IR 1") == "IR-1" and coletor.berco("IC1") == "IC-1"
+    assert coletor.berco("TECONT3") == ""
