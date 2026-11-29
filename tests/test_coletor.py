@@ -12,7 +12,7 @@ CAB = ("<tr><th>POB</th><th>Navio</th><th>Cal</th><th>LOA</th><th>Boca</th><th>D
        "<th>GT</th><th>M</th><th>De</th><th>BD</th><th>Canal</th><th>Para</th><th>BD</th>"
        "<th>CTB</th><th>RB</th><th>EMP.RB</th><th>Agência</th></tr>")
 IMOS = {"NORDIC RIO": "9351799", "CAP SANTOS": "9400000", "MSC DOMITILLE": "9720201",
-        "OUTRO": "9000000", "STENA": "9500000"}
+        "OUTRO": "9000000", "STENA": "9500000", "EXPERIENCE": "9638525"}
 
 
 def linha(pob, navio, m, de, para, rb="2"):
@@ -32,7 +32,7 @@ def pagina(*linhas_gb, linhas_sep=()):
 
 @pytest.fixture(autouse=True)
 def arquivos(tmp_path, monkeypatch):
-    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO", "BARRA"):
+    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO", "BARRA", "INICIAIS"):
         orig = getattr(coletor, f"ARQ_{nome}")
         monkeypatch.setattr(coletor, f"ARQ_{nome}", tmp_path / orig.name)
     return tmp_path
@@ -325,3 +325,22 @@ def test_berco_pg_normaliza_e_monitora():
     assert coletor.local("PG 1") == "PG-1"
     assert coletor.berco("pg2") == "PG-2"
     assert coletor.berco("PS-1") == "PS-1"
+
+
+def test_navio_inicial_no_pg2_ocupa_ate_a_saida(arquivos, monkeypatch):
+    coletor.ARQ_INICIAIS.write_text(
+        "berco,navio,imo,desde\nPG-2,EXPERIENCE,9638525,2026-11-28T18:22:19-03:00\n", encoding="utf-8")
+    lido = datetime(2026, 11, 29, 9, 0, tzinfo=coletor.TZ)
+    ocup, sit = coletor.analisar_bercos([], lido)
+    assert ocup[0]["berco"] == "PG-2" and ocup[0]["imo"] == "9638525"
+    foto = [s for s in sit if s["berco"] == "PG-2"][0]
+    assert foto["status"] == "ocupado" and foto["navio"] == "EXPERIENCE"
+
+
+def test_saida_do_navio_inicial_fecha_periodo(arquivos):
+    coletor.ARQ_INICIAIS.write_text(
+        "berco,navio,imo,desde\nPG-2,EXPERIENCE,9638525,2026-11-28T18:22:19-03:00\n", encoding="utf-8")
+    ler("29/11 09:00", linha("29/11 14:00", "EXPERIENCE", "S", "PG-2", "BARRA"))
+    oc = [p for p in csv(arquivos, "ocupacao_bercos.csv") if p["berco"] == "PG-2"]
+    assert len(oc) == 1 and oc[0]["navio"] == "EXPERIENCE"
+    assert oc[0]["saida_pob"].startswith("2026-11-29T14:00") and oc[0]["entrada_pob"].startswith("2026-11-28T18:22")

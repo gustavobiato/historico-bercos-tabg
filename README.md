@@ -115,3 +115,7 @@ python coletor.py        # coleta real
 São dados públicos, lidos uma vez a cada 15 min com um User-Agent identificado. Antes de
 usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticagem
 (atalaiario@praticagem-rj.org.br) e com TI/Segurança.
+
+## Navios já atracados no início da coleta
+
+`data/ocupacoes_iniciais.csv` (`berco,navio,imo,desde`) registra, manualmente, navios que já estavam atracados quando a coleta começou (ex.: EXPERIENCE, IMO 9638525, no PG-2). O berço fica ocupado desde essa data até a saída (S) do mesmo navio ou a entrada de outro. O IMO também aparece nos cartões, no balão da linha do tempo e na tabela.
