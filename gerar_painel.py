@@ -75,7 +75,8 @@ def main() -> None:
         "ais_periodos": ais_per[-300:],
         "previsao": prev,
     }
-    js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
+    # "<" escapado como \u003c: impede que "</script>" ou "<!--" vindos dos dados quebrem o HTML
+    js = json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DADOS__*/null", js)
     SAIDA.parent.mkdir(exist_ok=True)
     SAIDA.write_text(html, encoding="utf-8")

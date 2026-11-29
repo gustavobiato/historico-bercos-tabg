@@ -357,3 +357,20 @@ def test_normaliza_codigo_de_berco(txt, esperado):
 def test_bercos_ilha_redonda_e_comprida_monitorados():
     assert coletor.berco("IR 1") == "IR-1" and coletor.berco("IC1") == "IC-1"
     assert coletor.berco("TECONT3") == ""
+
+
+def test_migrar_cabecalho_alinha_linhas_antigas_e_novas(tmp_path):
+    import csv as _csv
+    arq = tmp_path / "x.csv"
+    arq.write_text("a,b\n1,2\n3,4,5\n", encoding="utf-8")          # 2ª linha já gravada com 3 campos (a,b,c)
+    assert coletor.migrar_cabecalho(arq, ["a", "b", "c"]) is True
+    linhas = list(_csv.reader(arq.open(encoding="utf-8")))
+    assert linhas == [["a", "b", "c"], ["1", "2", ""], ["3", "4", "5"]]
+    assert coletor.migrar_cabecalho(arq, ["a", "b", "c"]) is False   # idempotente
+
+
+def test_acrescentar_csv_migra_antes_de_acrescentar(tmp_path):
+    arq = tmp_path / "y.csv"
+    arq.write_text("a,b\n1,2\n", encoding="utf-8")
+    coletor.acrescentar_csv(arq, ["a", "b", "c"], [{"a": "9", "b": "8", "c": "7"}])
+    assert [r["c"] for r in coletor.ler_csv(arq)] == ["", "7"]

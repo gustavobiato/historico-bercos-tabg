@@ -407,9 +407,38 @@ def gravar_csv(caminho: Path, campos: list[str], linhas: list[dict]) -> None:
         w.writerows(linhas)
 
 
+def migrar_cabecalho(caminho: Path, campos: list[str]) -> bool:
+    """Se o cabeçalho do arquivo ficou para trás (campo novo no código), reescreve o arquivo alinhado.
+
+    Linhas com o nº de colunas do código foram gravadas na ordem de `campos`; as antigas são
+    mapeadas pelos nomes do cabeçalho velho. Retorna True se reescreveu.
+    """
+    if not caminho.exists():
+        return False
+    with caminho.open(newline="", encoding="utf-8") as f:
+        leitor = csv.reader(f)
+        cab = next(leitor, None)
+        antigas = list(leitor)
+    if cab is None or cab == campos:
+        return False
+    novas = []
+    for r in antigas:
+        if len(r) == len(campos):
+            novas.append(r)
+        else:
+            d = dict(zip(cab, r))
+            novas.append([d.get(c, "") for c in campos])
+    with caminho.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(campos)
+        w.writerows(novas)
+    return True
+
+
 def acrescentar_csv(caminho: Path, campos: list[str], linhas: list[dict]) -> None:
     if not linhas:
         return
+    migrar_cabecalho(caminho, campos)
     novo = not caminho.exists()
     caminho.parent.mkdir(parents=True, exist_ok=True)
     with caminho.open("a", newline="", encoding="utf-8") as f:
