@@ -39,6 +39,16 @@ def main() -> None:
     ini_m, fim_m = (agora - timedelta(days=100)).isoformat(), (agora + timedelta(days=6)).isoformat()
     idx = [i for i, r in enumerate(mare) if ini_m <= r[0] <= fim_m]
     mare = mare[max(idx[0] - 1, 0): idx[-1] + 2] if idx else []
+    # Tempo e mar (Open-Meteo): últimos 7 dias, uma linha por ponto e coleta
+    tempo = []
+    arq_t = coletor.DIR_DADOS / "tempo_atual.csv"
+    if arq_t.exists():
+        corte_t = (agora - timedelta(days=7)).isoformat()
+        for r in coletor.ler_csv(arq_t):
+            if r["lido_em"] >= corte_t:
+                tempo.append([r["lido_em"], r["ponto"]] + [r[c] for c in (
+                    "temp_c", "umidade", "vento_kmh", "vento_dir", "rajada_kmh", "pressao_hpa",
+                    "chuva_mm", "onda_m", "onda_per_s", "onda_dir", "corrente_kmh", "temp_mar_c")])
     dados = {
         "gerado_em": agora.isoformat(),
         "inicio_coleta": obs[0]["lido_em"] if obs else "",
@@ -50,6 +60,7 @@ def main() -> None:
         "alteracoes": alteracoes,
         "barra": barra,
         "mare": mare,
+        "tempo": tempo,
     }
     js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DADOS__*/null", js)

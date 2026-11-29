@@ -303,6 +303,19 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
         <tbody id="mTbody"></tbody>
       </table></div>
     </section>
+    <section class="panel" id="tempoSec">
+      <div class="filtros">
+        <h2 style="margin:0;flex:1">Tempo e mar · agora</h2>
+        <div class="seg" id="tPonto" role="group" aria-label="Ponto"></div>
+      </div>
+      <div class="sub" id="tQuando"></div>
+      <div class="horas" id="tCards" style="margin-top:8px"></div>
+      <h3 style="margin:16px 0 4px;font-size:14px">Vento e rajada (km/h) · últimas 48 h</h3>
+      <div id="tVento"></div>
+      <h3 style="margin:16px 0 4px;font-size:14px">Altura de onda (m) · últimas 48 h</h3>
+      <div id="tOnda"></div>
+      <p class="sub" style="white-space:normal;margin:8px 0 0">Valores de modelo (Open-Meteo.com, CC BY 4.0), não de sensor local: rajada e umidade costumam divergir de estações. O histórico começa em 29/11/2026 e cresce a cada coleta.</p>
+    </section>
     <section class="panel">
       <h2>Sobre estes dados</h2>
       <p class="sub" style="white-space:normal;margin:0">Previsão astronômica da Tábua de Marés do CHM para a estação Porto do Rio de Janeiro – Ilha Fiscal (UTC−3). Os valores entre os extremos da tábua são interpolados por meia-cosseno. Vento, pressão e ressaca podem alterar a maré real, e o TABG fica mais para dentro da baía que a estação.</p>
@@ -368,6 +381,8 @@ $("#barra").innerHTML = barraAtual
 
 // ------------------------------------------------------------ cards
 // ------------------------------------------------------------ maré (tábua do CHM, Ilha Fiscal)
+const TEMPO = (DADOS.tempo || []).map(r => ({ t: +dt(r[0]), ponto: r[1], v: r.slice(2).map(x => x === "" ? null : +x) }));
+// índices de v: 0 temp,1 umid,2 vento,3 dir,4 rajada,5 pressão,6 chuva,7 onda,8 período,9 dir onda,10 corrente,11 temp mar
 const MARE = (DADOS.mare || []).map(r => ({ t: +dt(r[0]), h: r[1], tipo: r[2] }));
 function alturaMare(ms) {                       // meia-cosseno entre extremos consecutivos
   if (MARE.length < 2 || ms < MARE[0].t || ms > MARE[MARE.length - 1].t) return null;
@@ -818,6 +833,7 @@ function desenhaMare() {
   $("#mResumo").innerHTML = h0 === null ? "" : `Agora <b>${m2(h0)}</b> ${alturaMare(+AGORA + 6e5) > h0 ? "↑ enchendo" : "↓ vazando"}`
     + (prox ? ` · próxima ${prox.tipo} às <b>${fmt(new Date(prox.t)).slice(-5)}</b> (${m2(prox.h)})` : "");
   desenhaMareTabelas();
+  desenhaTempo();
 }
 function desenhaMareTabelas() {
   const inp = $("#mDia");
@@ -837,6 +853,51 @@ function desenhaMareTabelas() {
     <td style="white-space:normal">${rs.map(r => `<span style="display:inline-block;white-space:nowrap;margin:0 12px 2px 0">${r.tipo === "preamar" ? "▲" : "▼"} <b>${fmt(new Date(r.t)).slice(-5)}</b> ${m2(r.h)}</span>`).join("")}</td></tr>`).join("")
     || '<tr><td colspan="2" class="vazio">Sem dados de maré para o período.</td></tr>';
 }
+let tPonto = "Ilha d'Água";
+const PTS = [...new Set(TEMPO.map(r => r.ponto))];
+const rosa = g => g === null ? "" : ["N","NE","L","SE","S","SO","O","NO"][Math.round(g / 45) % 8];
+const n1 = v => v === null ? "–" : v.toFixed(1).replace(".", ",");
+function linhasTempo(el, series, unid) {
+  const W = el.clientWidth || 600, H = 170, ml = 36, mr = 8, mt = 10, mb = 22;
+  const fim = +AGORA, ini = fim - 48 * 36e5;
+  const todos = series.flatMap(s => s.pts.map(p => p[1]));
+  if (todos.length < 2) { el.innerHTML = '<p class="vazio">Aguardando mais coletas.</p>'; return; }
+  const mx = Math.max(...todos) < 4 ? Math.ceil(Math.max(...todos) * 1.1 * 4) / 4 || 1 : Math.ceil(Math.max(...todos) * 1.1 / 4) * 4;
+  const x = t => ml + (t - ini) / (fim - ini) * (W - ml - mr), y = v => mt + (1 - v / mx) * (H - mt - mb);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Série de ${unid}">`;
+  for (let i = 0; i <= 4; i++) { const v = mx * i / 4;
+    svg += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${ml - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="var(--text-secondary)">${v.toFixed(mx < 5 ? 1 : 0).replace(".", ",")}</text>`; }
+  for (let k = 0; k <= 4; k += 2) { const t = ini + (fim - ini) * k / 4;
+    svg += `<text x="${x(t)}" y="${H - 6}" font-size="11" text-anchor="${k === 0 ? "start" : k === 4 ? "end" : "middle"}" fill="var(--text-secondary)">${fmt(new Date(t)).slice(0, 5)} ${fmt(new Date(t)).slice(-5)}</text>`; }
+  series.forEach(s => { if (!s.pts.length) return;
+    svg += `<path d="${s.pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${s.cor}" stroke-width="2"${s.trac ? ' stroke-dasharray="5 3"' : ""}/>`; });
+  svg += `<rect class="hitt" x="${ml}" y="${mt}" width="${W - ml - mr}" height="${H - mt - mb}" fill="transparent"/></svg>`;
+  el.innerHTML = svg;
+  const hit = el.querySelector(".hitt");
+  const html = ev => { const bb = el.getBoundingClientRect(), xx = (ev.clientX - bb.left) * (W / bb.width), t = ini + (xx - ml) / (W - ml - mr) * (fim - ini);
+    const l = series.map(s => { const p = s.pts.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a, s.pts[0]); return p ? `${s.nome}: <b>${n1(p[1])} ${unid}</b>` : ""; }).join("<br>");
+    return `<b>${fmt(new Date(t))}</b>${l}`; };
+  hit.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) mostraTip(e, html(e), false); });
+  hit.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") escondeTip(); });
+  hit.addEventListener("click", e => { e.stopPropagation(); mostraTip(e, html(e), true); });
+}
+function desenhaTempo() {
+  const sec = $("#tempoSec");
+  if (!TEMPO.length) { sec.hidden = true; return; }
+  if (!PTS.includes(tPonto)) tPonto = PTS[0];
+  $("#tPonto").innerHTML = PTS.map(p => `<button data-p="${p}" aria-pressed="${p === tPonto}">${p}</button>`).join("");
+  const rs = TEMPO.filter(r => r.ponto === tPonto), u = rs[rs.length - 1];
+  const [tp, um, vt, vd, rj, pr, ch, on, per, od, co, tm] = u.v;
+  $("#tQuando").textContent = `Última leitura do modelo: ${fmt(new Date(u.t))}`;
+  const c = (t, v) => `<div><small>${t}</small><b>${v}</b></div>`;
+  $("#tCards").innerHTML = [c("Vento", `${n1(vt)} km/h ${rosa(vd)}`), c("Rajada", `${n1(rj)} km/h`), c("Chuva (1 h)", `${n1(ch)} mm`),
+    c("Onda", `${n1(on)} m`), c("Período", `${n1(per)} s ${rosa(od)}`), c("Corrente", `${n1(co)} km/h`),
+    c("Temp. ar", `${n1(tp)} °C`), c("Umidade", `${um ?? "–"} %`), c("Pressão", `${n1(pr)} hPa`), c("Temp. mar", `${n1(tm)} °C`)].join("");
+  const ser = (i) => rs.filter(r => r.v[i] !== null).map(r => [r.t, r.v[i]]);
+  linhasTempo($("#tVento"), [{ nome: "Vento", cor: "var(--series-1)", pts: ser(2) }, { nome: "Rajada", cor: "var(--series-1)", trac: true, pts: ser(4) }], "km/h");
+  linhasTempo($("#tOnda"), [{ nome: "Onda", cor: "var(--series-1)", pts: ser(7) }], "m");
+}
+$("#tPonto").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; tPonto = b.dataset.p; desenhaTempo(); });
 $("#mPeriodo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mHoras = +b.dataset.h; zM.v = null; desenhaMare(); });
 $("#mDia").addEventListener("change", desenhaMareTabelas);
 
