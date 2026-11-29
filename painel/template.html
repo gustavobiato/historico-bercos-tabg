@@ -264,13 +264,16 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     <section class="panel">
       <div class="filtros">
         <h2 style="margin:0;flex:1">Histórico das restrições da barra</h2>
-        <div class="seg" id="bPeriodo" role="group" aria-label="Período">
-          <button data-d="7" aria-pressed="true">7 d</button>
-          <button data-d="30">30 d</button>
-          <button data-d="0">Tudo</button>
-        </div>
         <select id="bSit" aria-label="Situação"><option value="">Todas as situações</option>
           <option>ABERTA</option><option>RESTRITA</option><option>FECHADA</option></select>
+      </div>
+      <div class="filtros periodo">
+        <label>De <input type="date" id="bDe" aria-label="Data inicial"></label>
+        <label>Até <input type="date" id="bAte" aria-label="Data final"></label>
+        <div class="seg" id="bPeriodo" role="group" aria-label="Atalhos de período">
+          <button data-d="7" aria-pressed="true">7 d</button><button data-d="30">30 d</button><button data-d="90">90 d</button><button data-d="365">1 ano</button><button data-d="0">Tudo</button>
+        </div>
+        <button type="button" class="btn" id="bCsv" title="Baixa os registros exibidos (respeitando situação e datas)">Baixar CSV</button>
       </div>
       <div class="sub" id="bResumo"></div>
       <div id="bFaixa" class="faixa" role="img"></div>
@@ -1090,16 +1093,19 @@ $("#mPeriodo").addEventListener("click", e => { const b = e.target.closest("butt
 $("#mDia").addEventListener("change", desenhaMareTabelas);
 
 // ---- Histórico das restrições da barra
-let bDias = 7;
+let bPreset = "7", bInit = false;
 function desenhaBarra() {
-  const fim = AGORA, ini = bDias ? new Date(AGORA - bDias * 864e5) : (BARRA[0] ? BARRA[0].ini : AGORA);
+  if (!bInit) { bInit = true; $("#bDe").value = diaStr(new Date(+AGORA - 6 * 864e5)); $("#bAte").value = diaStr(AGORA); }
+  const de = dia0($("#bDe").value), at = dia0($("#bAte").value);
+  const fim = new Date(at === null ? +AGORA : Math.min(+AGORA, at + 864e5));
+  const ini = new Date(de !== null ? de : (BARRA[0] ? +BARRA[0].ini : +AGORA));
   const sit = $("#bSit").value;
-  $("#bPeriodo").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.d === bDias)));
+  $("#bPeriodo").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.d === bPreset)));
   const recorta = p => ({ ...p, a: new Date(Math.max(p.ini, ini)), z: new Date(Math.min(p.fimD, fim)) });
   const noPeriodo = BARRA.map(recorta).filter(p => p.z > p.a);
   const tot = { ABERTA: 0, RESTRITA: 0, FECHADA: 0 };
   noPeriodo.forEach(p => { if (p.situacao in tot) tot[p.situacao] += p.z - p.a; });
-  const janela = fim - ini || 1;
+  const janela = Math.max(fim - ini, 1);
   $("#bFaixa").innerHTML = noPeriodo.map(p => `<i title="Barra ${esc(p.situacao.toLowerCase())}: ${fmt(p.a)} → ${fmt(p.z)}" style="width:${((p.z - p.a) / janela * 100).toFixed(3)}%;background:${COR_BARRA[p.situacao] || "var(--text-secondary)"}"></i>`).join("");
   $("#bFaixa").setAttribute("aria-label", "Linha do tempo da barra no período");
   $("#bFaixa").insertAdjacentHTML("beforeend", '<b class="curv"></b>');
@@ -1110,7 +1116,8 @@ function desenhaBarra() {
   $("#bKpis").innerHTML = [["ABERTA", "Barra aberta", "var(--good)"], ["RESTRITA", "Barra restrita", "var(--warning)"], ["FECHADA", "Barra fechada", "var(--critical)"]]
     .map(([k, r, c]) => `<div class="panel kpi"><div class="v">${durH(0, tot[k])}</div><div class="l"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:6px"></i>${r} · ${pct(tot[k])} do período</div></div>`).join("");
   const regs = BARRA.slice().reverse().filter(p => !sit || p.situacao === sit)
-    .filter(p => bDias === 0 || p.fimD > ini);
+    .filter(p => p.fimD > ini && p.ini < fim);
+  bVisiveis = regs;
   $("#bTbody").innerHTML = regs.length ? regs.map(p => `<tr>
       <td>${chipBarra(p.situacao)}<div class="mob">${p.fim ? "até " + fmt(p.fimD, true) : "em vigor"} · ${durH(p.ini, p.fimD)}${p.detalhes ? "<br>" + esc(p.detalhes) : ""}</div></td>
       <td class="num">${fmt(p.ini, true)}</td>
@@ -1119,7 +1126,18 @@ function desenhaBarra() {
       <td class="col-x" style="white-space:normal;min-width:240px">${esc(p.detalhes || "–")}</td></tr>`).join("")
     : '<tr><td colspan="5" class="vazio">Nenhum registro no período.</td></tr>';
 }
-$("#bPeriodo").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { bDias = +b.dataset.d; desenhaBarra(); }));
+let bVisiveis = [];
+$("#bPeriodo").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  bPreset = b.dataset.d; const n = +b.dataset.d;
+  $("#bDe").value = n ? diaStr(new Date(+AGORA - (n - 1) * 864e5)) : ""; $("#bAte").value = n ? diaStr(AGORA) : ""; bPin = null; desenhaBarra(); }));
+["bDe", "bAte"].forEach(id => $("#" + id).addEventListener("change", () => { bPreset = ""; bPin = null; desenhaBarra(); }));
+$("#bCsv").addEventListener("click", () => {
+  const cab = ["situacao", "inicio", "fim", "duracao_h", "detalhes"], q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const linhas = bVisiveis.slice().reverse().map(p => [p.situacao, p.inicio, p.fim || "em vigor", ((p.fimD - p.ini) / 36e5).toFixed(2).replace(".", ","), p.detalhes].map(q).join(";"));
+  const blob = new Blob(["\ufeff" + cab.join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `restricoes_barra_${$("#bDe").value || "inicio"}_${$("#bAte").value || diaStr(AGORA)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+});
 $("#bSit").addEventListener("change", desenhaBarra);
 abre((location.hash || "").slice(1));
 let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (!$('#aba-painel').hidden) desenhaGantt(); }, 150); });
