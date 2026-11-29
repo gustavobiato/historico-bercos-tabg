@@ -129,3 +129,7 @@ usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticage
 
 `ais_coletor.py` escuta o AISStream.io por ~200 s a cada coleta e grava `data/ais_posicoes.csv` (última posição de cada navio na parte interna da Baía de Guanabara) e `data/ais_navios.csv` (MMSI → IMO, nome, calado). Só roda se existir o segredo `AISSTREAM_API_KEY` (Settings → Secrets and variables → Actions); sem ele é ignorado. Uso pessoal; a chave nunca vai no código.
 - **Restrições da barra** (`#barra` na URL): todos os períodos de barra aberta/restrita/fechada, com faixa de linha do tempo, horas em cada situação (7 d, 30 d ou tudo), filtro por situação e os detalhes publicados em cada período.
+
+## Maré (Ilha Fiscal, CHM)
+
+`ferramentas/mare_tabua.py TABUA.pdf 2026` lê a Tábua de Marés do CHM (Porto do Rio de Janeiro – Ilha Fiscal, fuso UTC−3) e gera `data/mare_extremos_2026.csv` (preamares e baixa-mares) e `data/mare_horaria_2026.csv` (altura hora a hora, em metros, referida ao nível de redução da tábua). A interpolação entre extremos consecutivos usa meia-cosseno (comportamento harmônico). As 5 horas das bordas do ano (antes do 1º e depois do último extremo) são extrapoladas por simetria e marcadas `extrapolada`. Previsão astronômica: vento e pressão podem alterar a maré real.
