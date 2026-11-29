@@ -135,3 +135,6 @@ usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticage
 `ferramentas/mare_tabua.py TABUA.pdf 2026` lê a Tábua de Marés do CHM (Porto do Rio de Janeiro – Ilha Fiscal, fuso UTC−3) e gera `data/mare_extremos_2026.csv` (preamares e baixa-mares) e `data/mare_horaria_2026.csv` (altura hora a hora, em metros, referida ao nível de redução da tábua). A interpolação entre extremos consecutivos usa meia-cosseno (comportamento harmônico). As 5 horas das bordas do ano (antes do 1º e depois do último extremo) são extrapoladas por simetria e marcadas `extrapolada`. Previsão astronômica: vento e pressão podem alterar a maré real.
 
 No painel, a maré aparece como curva na linha do tempo (linha MARÉ; passe o mouse ou toque para ver a altura e se está enchendo ou vazando) e como resumo no topo (altura agora, tendência e próximo extremo). O `gerar_painel.py` embute só os extremos de ~100 dias atrás a 6 dias à frente; a curva é recalculada no navegador por meia-cosseno.
+
+- **Zoom** na linha do tempo e no gráfico de maré: botões ◀ − + ▶ Restaurar, arrasto horizontal para mover e Ctrl/⌘ + roda do mouse para ampliar. A grade passa de dias para horas conforme o zoom.
+- **Maré** (`#mare` na URL): curva prevista com extremos rotulados, altura hora a hora de qualquer dia e tabela de preamares/baixa-mares dos próximos 7 dias.

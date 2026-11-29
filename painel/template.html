@@ -66,6 +66,19 @@ input[type=search] { flex: 1; min-width: 140px; }
 .kpi .l { font-size: 12px; color: var(--text-secondary); }
 #gantt { width: 100%; position: relative; }
 #gantt svg { display: block; width: 100%; }
+.zoomrow { display: flex; justify-content: flex-end; }
+.zoom { display: inline-flex; gap: 4px; margin: 0 0 8px auto; flex-wrap: wrap; }
+.zoom button { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 8px;
+  min-width: 36px; height: 32px; padding: 0 10px; font: inherit; font-size: 14px; cursor: pointer; }
+.zoom button:hover, .zoom button:focus-visible { background: var(--surface-2); outline: 2px solid var(--series-1); outline-offset: 1px; }
+#gantt, #mareGraf { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.horas div { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-variant-numeric: tabular-nums; }
+.horas small { display: block; font-size: 11px; color: var(--text-secondary); }
+.horas .agora { border-color: var(--critical); }
+.horas .ext { border-color: var(--series-1); }
+#aba-mare { display: grid; gap: 16px; min-width: 0; }
+#aba-mare[hidden] { display: none; }
 .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .legenda i { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -158,6 +171,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     <button role="tab" id="tab-painel" aria-controls="aba-painel" aria-selected="true" data-aba="painel">Painel</button>
     <button role="tab" id="tab-hist" aria-controls="aba-hist" aria-selected="false" data-aba="historico">Histórico por berço</button>
     <button role="tab" id="tab-barra" aria-controls="aba-barra" aria-selected="false" data-aba="barra">Restrições da barra</button>
+    <button role="tab" id="tab-mare" aria-controls="aba-mare" aria-selected="false" data-aba="mare">Maré</button>
   </nav>
 
   <div id="aba-painel" role="tabpanel" aria-labelledby="tab-painel">
@@ -172,6 +186,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
         <button data-d="90">90 d</button>
       </div>
     </div>
+    <div class="zoomrow" id="zoomG"></div>
     <div id="gantt"></div>
     <div class="legenda">
       <span><i style="background:var(--series-1)"></i>Atracado</span>
@@ -251,6 +266,46 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
         <thead><tr><th>Situação</th><th>Início</th><th class="col-x">Fim</th><th class="col-x">Duração</th><th class="col-x">Detalhes</th></tr></thead>
         <tbody id="bTbody"></tbody>
       </table></div>
+    </section>
+  </div>
+
+  <div id="aba-mare" role="tabpanel" aria-labelledby="tab-mare" hidden>
+    <section class="panel">
+      <div class="filtros">
+        <h2 style="margin:0;flex:1">Maré · Ilha Fiscal</h2>
+        <div class="seg" id="mPeriodo" role="group" aria-label="Janela">
+          <button data-h="36" aria-pressed="true">36 h</button>
+          <button data-h="72">3 d</button>
+          <button data-h="168">7 d</button>
+        </div>
+      </div>
+      <div class="sub" id="mResumo"></div>
+      <div class="zoomrow" id="zoomM" style="margin-top:8px"></div>
+      <div id="mareGraf"></div>
+      <div class="legenda">
+        <span><i style="background:var(--series-1-soft);border-top:2px solid var(--series-1);height:8px"></i>Altura prevista (m)</span>
+        <span><i style="background:var(--critical);width:2px"></i>Agora</span>
+        <span>▲ preamar · ▼ baixa-mar</span>
+        <span>Arraste para mover · botões ou Ctrl+roda para zoom</span>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="filtros">
+        <h2 style="margin:0;flex:1">Altura hora a hora</h2>
+        <input type="date" id="mDia" aria-label="Dia">
+      </div>
+      <div class="horas" id="mHoras"></div>
+    </section>
+    <section class="panel">
+      <h2>Preamares e baixa-mares · próximos 7 dias</h2>
+      <div class="tabela"><table>
+        <thead><tr><th>Dia</th><th>Extremos (hora · altura)</th></tr></thead>
+        <tbody id="mTbody"></tbody>
+      </table></div>
+    </section>
+    <section class="panel">
+      <h2>Sobre estes dados</h2>
+      <p class="sub" style="white-space:normal;margin:0">Previsão astronômica da Tábua de Marés do CHM para a estação Porto do Rio de Janeiro – Ilha Fiscal (UTC−3). Os valores entre os extremos da tábua são interpolados por meia-cosseno. Vento, pressão e ressaca podem alterar a maré real, e o TABG fica mais para dentro da baía que a estação.</p>
     </section>
   </div>
 
@@ -403,11 +458,73 @@ function periodos() {
   });
 }
 
+// ------------------------------------------------------------ zoom / pan / grade de tempo
+function criaZoom(padrao, redesenha) {
+  const z = { v: null, redesenha, janela: () => z.v || padrao() };
+  z.zoom = (f, centro) => {                      // f<1 aproxima, f>1 afasta
+    const [a, b] = z.janela(), c = centro ?? (+AGORA >= a && +AGORA <= b ? +AGORA : (a + b) / 2);
+    const na = c - (c - a) * f, nb = c + (b - c) * f;
+    if (nb - na < 36e5 * 3 || nb - na > 400 * 864e5) return;
+    z.v = [na, nb]; redesenha();
+  };
+  z.pan = fr => { const [a, b] = z.janela(), d = (b - a) * fr; z.v = [a + d, b + d]; redesenha(); };
+  z.reset = () => { z.v = null; redesenha(); };
+  return z;
+}
+// Liga botões (data-z="+|-|<|>|0"), roda do mouse com Ctrl/⌘ e arrasto horizontal ao gráfico.
+function ligaZoom(z, el, barra, msNoX) {
+  barra.addEventListener("click", e => {
+    const b = e.target.closest("button[data-z]"); if (!b) return;
+    ({ "+": () => z.zoom(0.5), "-": () => z.zoom(2), "<": () => z.pan(-0.4), ">": () => z.pan(0.4), "0": () => z.reset() })[b.dataset.z]();
+  });
+  el.addEventListener("wheel", e => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault(); z.zoom(e.deltaY > 0 ? 1.25 : 0.8, msNoX(e));
+  }, { passive: false });
+  let ini = null, arrastou = false;
+  el.addEventListener("pointerdown", e => { if (e.button === 0) { ini = { x: e.clientX, j: z.janela() }; arrastou = false; } });
+  el.addEventListener("pointermove", e => {
+    if (!ini) return;
+    const dx = e.clientX - ini.x;
+    if (!arrastou && Math.abs(dx) < 6) return;
+    if (!arrastou) { arrastou = true; escondeTip(true); try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    const bb = el.getBoundingClientRect(), [a, b] = ini.j, d = -dx / bb.width * (b - a);
+    z.v = [a + d, b + d]; (z.rafId ||= requestAnimationFrame(() => { z.rafId = 0; z.redesenha(); }));
+  });
+  const fim = () => { ini = null; };
+  el.addEventListener("pointerup", fim); el.addEventListener("pointercancel", fim);
+  el.addEventListener("click", e => { if (arrastou) { e.stopPropagation(); e.preventDefault(); arrastou = false; } }, true);
+}
+function gradeTempo(ini, fim, x, pxTotal, y1, y2, yTexto) {
+  const passos = [1, 2, 3, 6, 12, 24, 48, 96, 168, 336];
+  const pxH = pxTotal / ((fim - ini) / 36e5);
+  const passoH = passos.find(h => h * pxH >= 56) || 336;
+  const d = new Date(ini); d.setMinutes(0, 0, 0);
+  if (passoH >= 24) d.setHours(0, 0, 0, 0); else d.setHours(Math.floor(d.getHours() / passoH) * passoH);
+  let svg = "";
+  for (; d <= fim; d.setTime(+d + passoH * 36e5)) {
+    if (d < ini) continue;
+    const xx = x(d), meia = d.getHours() === 0;
+    svg += `<line x1="${xx}" x2="${xx}" y1="${y1}" y2="${y2}" stroke="var(--grid)"/>`;
+    const txt = passoH < 24 && !meia ? String(d.getHours()).padStart(2, "0") + ":00"
+      : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    svg += `<text x="${xx + 3}" y="${yTexto}" font-size="11" fill="var(--text-secondary)">${txt}</text>`;
+  }
+  return svg;
+}
+const BARRA_ZOOM = `<div class="zoom" role="group" aria-label="Zoom">
+  <button type="button" data-z="<" title="Voltar no tempo" aria-label="Voltar no tempo">◀</button>
+  <button type="button" data-z="-" title="Afastar (menos zoom)" aria-label="Afastar">−</button>
+  <button type="button" data-z="+" title="Aproximar (mais zoom)" aria-label="Aproximar">+</button>
+  <button type="button" data-z=">" title="Avançar no tempo" aria-label="Avançar no tempo">▶</button>
+  <button type="button" data-z="0" title="Voltar à janela padrão" aria-label="Restaurar">Restaurar</button></div>`;
+
+const zG = criaZoom(() => [+AGORA - dias * 864e5, +AGORA + 2 * 864e5], () => desenhaGantt());
 function desenhaGantt() {
   escondeTip(true);
   const el = $("#gantt");
   const W = el.clientWidth || 600, rotulo = 56, linha = 34, topo = 22;
-  const ini = new Date(AGORA - dias * 864e5), fim = new Date(+AGORA + 2 * 864e5);
+  const [j0, j1] = zG.janela(), ini = new Date(j0), fim = new Date(j1);
   const temMare = MARE.length > 1, temBarra = BARRA.length > 0;
   const linhas = (temMare ? 1 : 0) + (temBarra ? 1 : 0);
   const yBarra = topo + (temMare ? linha : 0);
@@ -416,16 +533,8 @@ function desenhaGantt() {
   const clamp = d => new Date(Math.min(Math.max(d, ini), fim));
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linha do tempo de ocupação por berço">`;
 
-  // grade diária
-  const pxDia = (W - rotulo) / (dias + 2);
-  const passo = Math.max(1, Math.ceil(46 / pxDia));
-  const d0 = new Date(ini); d0.setHours(0, 0, 0, 0);
-  for (let d = new Date(d0), i = 0; d <= fim; d.setDate(d.getDate() + 1), i++) {
-    if (d < ini) continue;
-    const xx = x(d);
-    svg += `<line x1="${xx}" x2="${xx}" y1="${topo - 4}" y2="${H}" stroke="var(--grid)"/>`;
-    if (i % passo === 0) svg += `<text x="${xx + 3}" y="12" font-size="11" fill="var(--text-secondary)">${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</text>`;
-  }
+  // grade de tempo (dias ou horas, conforme o zoom)
+  svg += gradeTempo(ini, fim, x, W - rotulo - 4, topo - 4, H, 12);
 
   const ps = periodos();
   if (temMare) {
@@ -534,9 +643,12 @@ function desenhaKpis() {
     kpi(hFech.toFixed(0) + " h", "Barra fechada no período");
 }
 
+$("#zoomG").innerHTML = BARRA_ZOOM;
+ligaZoom(zG, $("#gantt"), $("#zoomG"), ev => { const bb = $("#gantt").getBoundingClientRect(), W = $("#gantt").clientWidth || 600, [a, b] = zG.janela();
+  return a + ((ev.clientX - bb.left) * (W / bb.width) - 56) / (W - 60) * (b - a); });
 $("#periodo").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  dias = +b.dataset.d;
+  dias = +b.dataset.d; zG.v = null;
   $("#periodo").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
   desenhaGantt(); desenhaKpis();
 });
@@ -593,13 +705,13 @@ $("#restricoes").innerHTML = BARRA.length ? BARRA.slice().reverse().slice(0, 40)
 desenhaGantt(); desenhaKpis(); desenhaTabela();
 
 // ---- Abas e histórico completo por berço
-const ABAS = { painel: "#aba-painel", historico: "#aba-hist", barra: "#aba-barra" };
+const ABAS = { painel: "#aba-painel", historico: "#aba-hist", barra: "#aba-barra", mare: "#aba-mare" };
 function abre(aba) {
   if (!ABAS[aba]) aba = "painel";
   Object.entries(ABAS).forEach(([k, sel]) => { $(sel).hidden = k !== aba; });
   document.querySelectorAll(".abas button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === aba)));
   escondeTip(true);
-  if (aba === "historico") desenhaHistorico(); else if (aba === "barra") desenhaBarra(); else desenhaGantt();
+  if (aba === "historico") desenhaHistorico(); else if (aba === "barra") desenhaBarra(); else if (aba === "mare") desenhaMare(); else desenhaGantt();
   history.replaceState(null, "", aba === "painel" ? location.pathname + location.search : "#" + aba);
 }
 document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => abre(b.dataset.aba)));
@@ -647,6 +759,86 @@ function desenhaHistorico() {
   $("#hResumo").textContent = `${total} ocupações desde ${fmt(dt(DADOS.inicio_coleta), true)} (início da coleta). Mais recentes primeiro.`;
 }
 $("#hBusca").addEventListener("input", desenhaHistorico);
+
+
+// ---- Aba Maré
+let mHoras = 36;
+const zM = criaZoom(() => {
+  if (mHoras === 36) return [+AGORA - 12 * 36e5, +AGORA + 24 * 36e5];
+  return [+AGORA - 6 * 36e5, +AGORA + (mHoras - 6) * 36e5];
+}, () => desenhaMare());
+const diaIso = d => { const p = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d); return p; };
+function desenhaMare() {
+  const el = $("#mareGraf");
+  if (MARE.length < 2) { el.innerHTML = '<p class="vazio">Sem dados de maré carregados.</p>'; return; }
+  $("#zoomM").innerHTML = BARRA_ZOOM;
+  $("#mPeriodo").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h === mHoras)));
+  const W = el.clientWidth || 600, H = W < 500 ? 240 : 290, ml = 40, mr = 8, mt = 20, mb = 8;
+  const [j0, j1] = zM.janela(), ini = new Date(j0), fim = new Date(j1);
+  const x = d => ml + (d - ini) / (fim - ini) * (W - ml - mr);
+  const HMIN = -0.2, HMAX = 1.6, y = h => mt + (HMAX - h) / (HMAX - HMIN) * (H - mt - mb);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Curva de maré prevista">`;
+  svg += gradeTempo(ini, fim, x, W - ml - mr, mt - 4, H - mb, 12);
+  for (let h = 0; h <= 1.5; h += 0.5) {
+    svg += `<line x1="${ml}" x2="${W - mr}" y1="${y(h)}" y2="${y(h)}" stroke="var(--grid)"/><text x="${ml - 6}" y="${y(h) + 4}" font-size="11" text-anchor="end" fill="var(--text-secondary)">${h.toFixed(1).replace(".", ",")}</text>`;
+  }
+  const passo = Math.max(6e4 * 5, Math.ceil((fim - ini) / 1200)); let d = "", ult = 0, prim = 0;
+  for (let t = +ini; t <= +fim; t += passo) {
+    const h = alturaMare(t); if (h === null) continue;
+    if (!d) prim = x(new Date(t));
+    d += (d ? " L" : "M") + x(new Date(t)).toFixed(1) + " " + y(h).toFixed(1); ult = x(new Date(t));
+  }
+  if (d) {
+    svg += `<path d="${d} L${ult.toFixed(1)} ${y(HMIN)} L${prim.toFixed(1)} ${y(HMIN)} Z" fill="var(--series-1-soft)" opacity=".7"/>`;
+    svg += `<path d="${d}" fill="none" stroke="var(--series-1)" stroke-width="2"/>`;
+  }
+  const dias_ = (fim - ini) / 864e5;
+  MARE.filter(r => r.t >= +ini && r.t <= +fim).forEach(r => {
+    const xx = x(new Date(r.t)), yy = y(r.h), alta = r.tipo === "preamar";
+    svg += `<circle cx="${xx}" cy="${yy}" r="3.5" fill="var(--surface-1)" stroke="var(--series-1)" stroke-width="2"/>`;
+    if (dias_ <= 4) svg += `<text x="${xx}" y="${alta ? yy - 9 : yy + 17}" font-size="11" text-anchor="middle" fill="var(--text-primary)">${alta ? "▲" : "▼"} ${fmt(new Date(r.t)).slice(-5)} · ${r.h.toFixed(2).replace(".", ",")}</text>`;
+  });
+  const xa = x(AGORA);
+  if (xa >= ml && xa <= W - mr) svg += `<line x1="${xa}" x2="${xa}" y1="${mt - 6}" y2="${H - mb}" stroke="var(--critical)" stroke-width="2"/>`;
+  svg += `<rect class="hitm2" x="${ml}" y="${mt - 6}" width="${W - ml - mr}" height="${H - mt - mb + 6}" fill="transparent"/></svg>`;
+  el.innerHTML = svg;
+  const hm = el.querySelector(".hitm2");
+  const msAt = ev => { const bb = el.getBoundingClientRect(), xx = (ev.clientX - bb.left) * (W / bb.width); return +ini + (xx - ml) / (W - ml - mr) * (fim - ini); };
+  const html = ev => { const ms = msAt(ev), h = alturaMare(ms); if (h === null) return "";
+    return `<b>Maré ${m2(h)}</b>${fmt(new Date(ms))} · ${alturaMare(ms + 6e5) > h ? "enchendo" : "vazando"}`; };
+  hm.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) { const h = html(e); if (h) mostraTip(e, h, false); } });
+  hm.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") escondeTip(); });
+  hm.addEventListener("click", e => { e.stopPropagation(); const h = html(e); if (h) mostraTip(e, h, true); });
+  if (!el._zoomLigado) { el._zoomLigado = true;
+    ligaZoom(zM, el, $("#zoomM"), ev => { const bb = el.getBoundingClientRect(), W2 = el.clientWidth || 600, [a, b] = zM.janela();
+      return a + ((ev.clientX - bb.left) * (W2 / bb.width) - ml) / (W2 - ml - mr) * (b - a); }); }
+
+  // resumo
+  const h0 = alturaMare(+AGORA), prox = MARE.find(r => r.t > +AGORA);
+  $("#mResumo").innerHTML = h0 === null ? "" : `Agora <b>${m2(h0)}</b> ${alturaMare(+AGORA + 6e5) > h0 ? "↑ enchendo" : "↓ vazando"}`
+    + (prox ? ` · próxima ${prox.tipo} às <b>${fmt(new Date(prox.t)).slice(-5)}</b> (${m2(prox.h)})` : "");
+  desenhaMareTabelas();
+}
+function desenhaMareTabelas() {
+  const inp = $("#mDia");
+  const hoje = diaIso(AGORA);
+  if (!inp.value) inp.value = hoje;
+  const ref = new Date(inp.value + "T00:00:00-03:00");
+  $("#mHoras").innerHTML = Array.from({ length: 24 }, (_, h) => {
+    const t = +ref + h * 36e5, v = alturaMare(t);
+    const ext = MARE.some(r => r.t >= t && r.t < t + 36e5);
+    const agora = +AGORA >= t && +AGORA < t + 36e5;
+    return `<div class="${agora ? "agora" : ext ? "ext" : ""}"><small>${String(h).padStart(2, "0")}:00${ext ? " · extremo" : ""}</small><b>${v === null ? "–" : v.toFixed(2).replace(".", ",") + " m"}</b></div>`;
+  }).join("");
+  const dias7 = {};
+  MARE.filter(r => r.t >= +new Date(hoje + "T00:00:00-03:00") && r.t < +new Date(hoje + "T00:00:00-03:00") + 7 * 864e5).forEach(r => {
+    (dias7[diaIso(new Date(r.t))] ||= []).push(r); });
+  $("#mTbody").innerHTML = Object.entries(dias7).map(([dia, rs]) => `<tr><td class="num">${new Date(dia + "T12:00:00-03:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}</td>
+    <td style="white-space:normal">${rs.map(r => `<span style="display:inline-block;white-space:nowrap;margin:0 12px 2px 0">${r.tipo === "preamar" ? "▲" : "▼"} <b>${fmt(new Date(r.t)).slice(-5)}</b> ${m2(r.h)}</span>`).join("")}</td></tr>`).join("")
+    || '<tr><td colspan="2" class="vazio">Sem dados de maré para o período.</td></tr>';
+}
+$("#mPeriodo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mHoras = +b.dataset.h; zM.v = null; desenhaMare(); });
+$("#mDia").addEventListener("change", desenhaMareTabelas);
 
 // ---- Histórico das restrições da barra
 let bDias = 7;
