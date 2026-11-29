@@ -239,6 +239,14 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       <div class="sub" id="hResumo"></div>
     </section>
     <div id="hLista"></div>
+    <section class="panel" id="hAis" hidden>
+      <h2>Eventos observados pelo AIS</h2>
+      <p class="sub" style="white-space:normal;margin:0 0 8px">Primeira e última leitura do navio parado no berço e, se houve, a primeira leitura depois que ele saiu. São limites do que o AIS enxergou (a cobertura é irregular), não a hora exata da manobra.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Berço</th><th>Navio</th><th>Visto parado</th><th>Saída</th></tr></thead>
+        <tbody id="hAisTbody"></tbody>
+      </table></div>
+    </section>
   </div>
 
   <div id="aba-barra" role="tabpanel" aria-labelledby="tab-barra" hidden>
@@ -417,10 +425,20 @@ const terminalDe = b => TERMINAIS[b.slice(0, 2)] || "Ilha d'Água";
 const imoDe = (navio, berco) => (DADOS.ocupacao.find(o => o.berco === berco && o.navio === navio && o.imo) || {}).imo || "";
 const AIS = Object.fromEntries((DADOS.ais || []).map(a => [a.berco, a]));
 const chipAis = a => {
-  const m = { "confirmado": ["ok", "AIS confirma"], "divergente": ["crit", "AIS diverge"], "sem sinal": ["neutro", "AIS sem sinal"], "livre confirmado": ["ok", "AIS: livre"] }[a.status] || ["neutro", a.status];
+  const m = { "confirmado": ["ok", "AIS confirma"], "divergente": ["crit", "AIS diverge"], "sem sinal": ["neutro", "AIS sem sinal"], "livre confirmado": ["ok", "AIS: livre"], "saiu": ["warn", "AIS: saída detectada"] }[a.status] || ["neutro", a.status];
   return `<span class="chip ${m[0]}">${m[1]}</span>`;
 };
-const aisHtml = a => !a ? "" : `${chipAis(a)}<div class="sub">${a.visto_em ? `visto ${fmt(dt(a.visto_em))}` : ""}${a.status === "divergente" ? `<br>${esc(a.detalhe)}` : ""}</div>`;
+const aisHtml = a => !a ? "" : `${chipAis(a)}<div class="sub">${a.status === "saiu" ? `fora do berço às ${fmt(dt(a.saida_ais))}` : a.visto_em ? `visto ${fmt(dt(a.visto_em))}` : ""}${a.status === "divergente" || a.status === "saiu" ? `<br>${esc(a.detalhe)}` : ""}</div>`;
+const n1 = v => v === null ? "–" : v.toFixed(1).replace(".", ",");
+const num = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) && n > 0 ? n : null; };
+// Calado: AIS (declarado pelo comandante) × praticagem; só sinaliza diferença grande
+function caladoAis(a, ent, sai) {
+  const x = num(a && a.calado_ais); if (x === null) return "";
+  const c = num(sai && sai.cal), e = num(ent && ent.cal), ref = c ?? e;
+  const dif = ref === null ? null : x - ref;
+  return `${n1(x)} m` + (e !== null ? `<div class="sub">cheg. praticagem ${n1(e)} m</div>` : "") + (c !== null ? `<div class="sub">saída praticagem ${n1(c)} m</div>` : "")
+    + (dif !== null && Math.abs(dif) >= 0.5 ? `<div class="sub" style="color:var(--warning-text)">Δ ${dif > 0 ? "+" : ""}${n1(dif)} m vs ${c !== null ? "saída" : "chegada"} (o calado muda com carga e descarga)</div>` : "");
+}
 const sitPorBerco = Object.fromEntries(DADOS.situacao.map(s => [s.berco, s]));
 $("#cards").innerHTML = DADOS.bercos.map(b => {
   const s = sitPorBerco[b] || {};
@@ -446,7 +464,11 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
       + `<div class="sub">${[ent.cal && "calado " + cal(ent.cal), ent.agencia && esc(ent.agencia)].filter(Boolean).join(" · ")}</div>`]);
     if (tugsDe(ent).length) extras.push(rebHTML(ent, "Rebocadores da próx. entrada"));
   }
-  if (AIS[b]) linhas.push(["AIS", aisHtml(AIS[b])]);
+  if (AIS[b]) {
+    linhas.push(["AIS", aisHtml(AIS[b])]);
+    if (ocupado) { const pp = DADOS.ocupacao.find(o => o.berco === b && o.navio === s.navio && (o.entrada_pob || "") === (s.desde || "") && (o.saida_pob || "") === (s.saida_prevista || "")) || {};
+      const cl = caladoAis(AIS[b], MAN[pp.id_entrada], MAN[pp.id_saida]); if (cl) linhas.push(["Calado AIS", cl]); }
+  }
   if (!linhas.length) linhas.push(["", "Nenhuma manobra publicada"]);
   return `<article class="card"><div class="top"><span class="berco">${esc(b)}<small style="display:block;font-weight:400;font-size:11px;color:var(--text-secondary)">${terminalDe(b)}</small></span>${chip}</div>
     ${ocupado ? `<div class="navio">${esc(s.navio)}</div>${imoDe(s.navio, b) ? `<div class="sub">IMO ${esc(imoDe(s.navio, b))}</div>` : ""}` : ""}
@@ -795,7 +817,16 @@ document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click
 
 let hFiltro = "";
 function durTxt(h) { return h < 48 ? `${h.toFixed(1).replace(".", ",")} h` : `${(h / 24).toFixed(1).replace(".", ",")} d`; }
+function desenhaAisEventos() {
+  const ps = (DADOS.ais_periodos || []).slice().reverse();
+  $("#hAis").hidden = !ps.length;
+  $("#hAisTbody").innerHTML = ps.map(p => `<tr><td>${esc(p.berco)}</td>
+    <td>${esc(p.navio)}${p.imo ? `<div class="sub">IMO ${esc(p.imo)}</div>` : ""}</td>
+    <td>${fmt(dt(p.desde))} → ${fmt(dt(p.ate))}<div class="sub">${p.leituras} leitura(s)${p.antes_visto_em ? ` · visto fora do berço às ${fmt(dt(p.antes_visto_em)).slice(-5)}` : ""}</div></td>
+    <td>${p.fim === "saiu" ? `<b>fora às ${fmt(dt(p.saiu_visto_em))}</b>` : '<span class="chip info">no berço</span>'}</td></tr>`).join("");
+}
 function desenhaHistorico() {
+  desenhaAisEventos();
   const q = $("#hBusca").value.trim().toUpperCase();
   $("#hBerco").innerHTML = ["", ...DADOS.bercos].map(b =>
     `<button data-b="${esc(b)}" aria-pressed="${b === hFiltro}">${b || "Todos"}</button>`).join("");
@@ -919,7 +950,6 @@ function desenhaMareTabelas() {
 let tPonto = "Ilha d'Água";
 const PTS = [...new Set(TEMPO.map(r => r.ponto))];
 const rosa = g => g === null ? "" : ["N","NE","L","SE","S","SO","O","NO"][Math.round(g / 45) % 8];
-const n1 = v => v === null ? "–" : v.toFixed(1).replace(".", ",");
 let tPer = 7;                          // janela padrão: 2 ou 7 dias de previsão
 const zT = criaZoom(() => !PREV.length ? [+AGORA - 48 * 36e5, +AGORA + 36e5] : tPer === 2 ? [+AGORA - 24 * 36e5, +AGORA + 48 * 36e5] : [+AGORA - 48 * 36e5, +AGORA + 168 * 36e5], () => desenhaTempo());
 const KN = 1.852;                       // km/h por nó

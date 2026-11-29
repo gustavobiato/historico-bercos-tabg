@@ -79,3 +79,26 @@ def test_nome_vem_de_ais_navios_se_posicao_sem_nome(monkeypatch, tmp_path):
     r = _rodar(monkeypatch, tmp_path, [{"berco": "PS-2", "status": "ocupado", "navio": "TARUCA"}], [_p("9", "")],
                [{"mmsi": "9", "imo": "9331402", "nome": "TARUCA", "calado": "", "destino": "", "visto_em": ""}])
     assert r["PS-2"]["status"] == "confirmado" and r["PS-2"]["imo_ais"] == "9331402"
+
+
+def test_periodos_atracacao_e_saida():
+    pos = [_p("9", "TARUCA", "08:00", "-22.80000", "-43.15000") | {"sog": "6"},
+           _p("9", "TARUCA", "09:00"), _p("9", "TARUCA", "10:00"),
+           _p("9", "TARUCA", "12:00", "-22.80100", "-43.15100") | {"sog": "4"}]
+    r = v.periodos(pos, GEO, {"9": {"imo": "9331402", "nome": "TARUCA", "calado": "8.5"}})
+    assert len(r) == 1
+    p = r[0]
+    assert (p["berco"], p["leituras"], p["fim"]) == ("PS-2", 2, "saiu")
+    assert p["antes_visto_em"].endswith("08:00:00-03:00") and p["desde"].endswith("09:00:00-03:00")
+    assert p["ate"].endswith("10:00:00-03:00") and p["saiu_visto_em"].endswith("12:00:00-03:00")
+
+
+def test_periodo_em_andamento():
+    r = v.periodos([_p("9", "TARUCA", "09:00"), _p("9", "TARUCA", "10:00")], GEO, {})
+    assert r[0]["fim"] == "no berço" and r[0]["saiu_visto_em"] == ""
+
+
+def test_status_saiu_quando_ais_ve_navio_deixar_o_berco(monkeypatch, tmp_path):
+    pos = [_p("9", "TARUCA", "09:00"), _p("9", "TARUCA", "10:00"), _p("9", "TARUCA", "12:00", "-22.80100", "-43.15100") | {"sog": "4"}]
+    r = _rodar(monkeypatch, tmp_path, [{"berco": "PS-2", "status": "ocupado", "navio": "TARUCA"}], pos)
+    assert r["PS-2"]["status"] == "saiu" and r["PS-2"]["saida_ais"].endswith("12:00:00-03:00")
