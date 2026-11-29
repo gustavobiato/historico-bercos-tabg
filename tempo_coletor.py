@@ -15,8 +15,8 @@ TZ = ZoneInfo("America/Sao_Paulo")
 ARQ = Path(__file__).parent / "data" / "tempo_atual.csv"
 ARQ_PREV = Path(__file__).parent / "data" / "tempo_previsao.csv"   # sobrescrito a cada coleta
 CAMPOS_PREV = ["gerada_em", "ponto", "hora", "vento_kmh", "rajada_kmh", "chuva_mm", "onda_m", "onda_per_s", "corrente_kmh"]
-HORAS_PREV = 48
-HORAS_PASSADO = 48
+HORAS_PREV = 168      # 7 dias à frente
+HORAS_PASSADO = 72    # 3 dias para trás (modelo)
 PONTOS = {"Ilha Fiscal": (-22.897, -43.165), "Ilha d'Água": (-22.805, -43.151)}
 URL_TEMPO = "https://api.open-meteo.com/v1/forecast"
 URL_MAR = "https://marine-api.open-meteo.com/v1/marine"
@@ -50,7 +50,7 @@ def previsao(nome: str, t: dict, m: dict | None, agora: datetime) -> list[dict]:
     hm = (m or {}).get("hourly") or {}
     mar = {h: i for i, h in enumerate(hm.get("time", []))}
     alvo = agora.strftime("%Y-%m-%dT%H:00")
-    ini = (agora - timedelta(hours=HORAS_PASSADO)).strftime("%Y-%m-%dT%H:00")   # horas passadas só servem à chuva
+    ini = (agora - timedelta(hours=HORAS_PASSADO)).strftime("%Y-%m-%dT%H:00")   # horas passadas (modelo)
     fim = (agora + timedelta(hours=HORAS_PREV)).strftime("%Y-%m-%dT%H:00")
     saida = []
     for i, h in enumerate(ht.get("time", [])):
@@ -71,10 +71,10 @@ def ler_pontos(agora: datetime) -> tuple[list[dict], list[dict]]:
     comum = {"latitude": lat, "longitude": lon, "timezone": "America/Sao_Paulo"}
     tempo = pedir(URL_TEMPO, {**comum, "wind_speed_unit": "kmh",
                               "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation",
-                              "hourly": "wind_speed_10m,wind_gusts_10m,precipitation", "forecast_days": 3, "past_days": 2})
+                              "hourly": "wind_speed_10m,wind_gusts_10m,precipitation", "forecast_days": 8, "past_days": 3})
     tempo = tempo if isinstance(tempo, list) else [tempo]
     try:                                    # mar: pode não ter dado no ponto; não é fatal
-        mar = pedir(URL_MAR, {**comum, "forecast_days": 3,
+        mar = pedir(URL_MAR, {**comum, "forecast_days": 8, "past_days": 3,
                               "hourly": "wave_height,wave_period,wave_direction,ocean_current_velocity,sea_surface_temperature"})
         mar = mar if isinstance(mar, list) else [mar]
     except Exception as e:

@@ -28,8 +28,8 @@ def test_previsao_sem_mar():
     assert t.previsao("X", tempo, None, agora)[0]["onda_m"] is None
 
 
-def test_previsao_descarta_alem_de_48h_passadas_e_futuras():
+def test_previsao_descarta_alem_de_72h_passadas_e_7d_futuros():
     agora = datetime(2026, 11, 29, 13, 0, tzinfo=t.TZ)
-    horas = ["2026-11-27T12:00", "2026-11-27T13:00", "2026-12-01T12:00", "2026-12-01T13:00"]
+    horas = ["2026-11-26T12:00", "2026-11-26T13:00", "2026-12-06T12:00", "2026-12-06T13:00"]
     tempo = {"hourly": {"time": horas, "wind_speed_10m": [1] * 4, "wind_gusts_10m": [1] * 4, "precipitation": [0] * 4}}
-    assert [x["hora"] for x in t.previsao("X", tempo, None, agora)] == ["2026-11-27T13:00", "2026-12-01T12:00"]
+    assert [x["hora"] for x in t.previsao("X", tempo, None, agora)] == ["2026-11-26T13:00", "2026-12-06T12:00"]
