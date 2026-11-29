@@ -137,6 +137,7 @@ usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticage
 No painel, a maré aparece como curva na linha do tempo (linha MARÉ; passe o mouse ou toque para ver a altura e se está enchendo ou vazando) e como resumo no topo (altura agora, tendência e próximo extremo). O `gerar_painel.py` embute só os extremos de ~100 dias atrás a 6 dias à frente; a curva é recalculada no navegador por meia-cosseno.
 
 - **Zoom** na linha do tempo e no gráfico de maré: botões ◀ − + ▶ Restaurar, arrasto horizontal para mover e Ctrl/⌘ + roda do mouse para ampliar. A grade passa de dias para horas conforme o zoom.
+- **Leitura nos gráficos**: uma barra vertical segue o mouse e mostra o horário; clique ou toque a fixa (X, Esc ou clique fora a remove). Na aba Forecast ela é sincronizada entre maré, vento e onda; na faixa da barra, mostra a situação no horário.
 - **Forecast** (`#mare` na URL; antes "Maré"): curva prevista com extremos rotulados, altura hora a hora de qualquer dia e tabela de preamares/baixa-mares dos próximos 7 dias.
 
 ## Tempo e mar

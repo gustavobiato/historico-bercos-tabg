@@ -147,9 +147,11 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
 .hist-berco { margin: 0; }
 .mare-agora { margin-top: 6px; font-size: 13px; color: var(--text-secondary); }
 .mare-agora b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.faixa { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 12px 0 8px; background: var(--surface-2); }
+.faixa { position: relative; display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 12px 0 8px; background: var(--surface-2); }
 .faixa i { display: block; height: 100%; min-width: 2px; border-right: 2px solid var(--surface-1); }
 .faixa i:last-child { border-right: 0; }
+.faixa .curv { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text-primary); opacity: .7; pointer-events: none; display: none; }
+#bLeitura { min-height: 18px; }
 #aba-barra { display: grid; gap: 16px; min-width: 0; }
 #aba-barra[hidden] { display: none; }
 #hBerco { flex-wrap: wrap; max-width: 100%; }
@@ -253,6 +255,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       </div>
       <div class="sub" id="bResumo"></div>
       <div id="bFaixa" class="faixa" role="img"></div>
+      <div class="sub" id="bLeitura">Passe o mouse (ou toque) na faixa para ler a situação da barra em cada horário.</div>
       <div class="legenda">
         <span><i style="background:var(--good)"></i>Aberta</span>
         <span><i style="background:var(--warning)"></i>Restrita</span>
@@ -463,7 +466,51 @@ function mostraTip(ev, html, pin) {
 function escondeTip(forcar) {
   if (fixo && forcar !== true) return;  // um balão fixado só fecha pelo X, por Esc ou ao tocar fora
   fixo = false; tip.classList.remove("fixo"); tip.style.display = "none";
+  if (forcar === true) limpaCursores();
 }
+// ---- Barra vertical de leitura: segue o mouse; o clique/toque a fixa. Sincronizada entre os gráficos do mesmo grupo.
+const CUR = {}; let curPin = null, bPin = null;
+function moveCur(grupo, ms) {
+  Object.values(CUR).forEach(c => {
+    if (c.grupo !== grupo) return;
+    const l = c.svg.querySelector(".cur"), t = c.svg.querySelector(".curt"); if (!l || !t) return;
+    const px = ms === null ? null : c.a + (ms - c.ini) / (c.fim - c.ini) * (c.b - c.a);
+    if (px === null || px < c.a || px > c.b) { l.style.display = "none"; t.style.display = "none"; return; }
+    const dir = px > (c.a + c.b) / 2;
+    l.setAttribute("x1", px); l.setAttribute("x2", px); l.style.display = "";
+    t.setAttribute("x", px + (dir ? -5 : 5)); t.setAttribute("text-anchor", dir ? "end" : "start");
+    t.textContent = fmt(new Date(ms)); t.style.display = "";
+  });
+}
+function regCur(el, grupo, o) {
+  const svg = el.querySelector("svg"); if (!svg) return;
+  svg.insertAdjacentHTML("beforeend", `<line class="cur" y1="${o.y1}" y2="${o.y2}" stroke="var(--text-primary)" stroke-width="1.5" opacity=".7" style="display:none;pointer-events:none"/><text class="curt" y="${o.y1 + 9}" font-size="11" font-weight="600" fill="var(--text-primary)" stroke="var(--surface-1)" stroke-width="3" paint-order="stroke" style="display:none;pointer-events:none"></text>`);
+  Object.assign(o, { svg, grupo }); CUR[el.id] = o;
+  const ms = ev => { const bb = svg.getBoundingClientRect(), px = (ev.clientX - bb.left) * (o.W / bb.width);
+    return px < o.a || px > o.b ? null : o.ini + (px - o.a) / (o.b - o.a) * (o.fim - o.ini); };
+  svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse") moveCur(grupo, ms(e) ?? curPin); });
+  svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") moveCur(grupo, curPin); });
+  svg.addEventListener("click", e => { const m = ms(e); setTimeout(() => { curPin = m; moveCur(grupo, m); }, 0); }, true);
+  moveCur(grupo, curPin);
+}
+function limpaCursores() {
+  curPin = null; Object.values(CUR).forEach(c => moveCur(c.grupo, null));
+  bPin = null; bMostra(null);
+}
+// faixa de restrições da barra (div, não SVG)
+let bJan = null;
+function bMostra(ms) {
+  const bf = $("#bFaixa"), v = bf.querySelector(".curv"), l = $("#bLeitura"); if (!bf || !l) return;
+  if (ms === null || !bJan) { if (v) v.style.display = "none"; l.textContent = "Passe o mouse (ou toque) na faixa para ler a situação da barra em cada horário."; return; }
+  if (v) { v.style.left = ((ms - bJan.ini) / (bJan.fim - bJan.ini) * 100) + "%"; v.style.display = "block"; }
+  const p = BARRA.find(q => q.ini <= ms && ms < q.fimD);
+  l.innerHTML = `<b>${fmt(new Date(ms), true)}</b> · ${p ? `Barra ${esc(p.situacao.toLowerCase())}${p.detalhes ? " · " + esc(p.detalhes) : ""}` : "sem registro neste horário"}`;
+}
+const bMs = ev => { const bb = $("#bFaixa").getBoundingClientRect(); return bJan ? bJan.ini + Math.min(1, Math.max(0, (ev.clientX - bb.left) / bb.width)) * (bJan.fim - bJan.ini) : null; };
+$("#bFaixa").addEventListener("pointermove", e => { if (e.pointerType === "mouse") bMostra(bMs(e)); });
+$("#bFaixa").addEventListener("pointerleave", e => { if (e.pointerType === "mouse") bMostra(bPin); });
+$("#bFaixa").addEventListener("click", e => { bPin = bMs(e); bMostra(bPin); });
+
 // Passar o mouse mostra um balão leve; clicar/tocar fixa o balão com o botão X.
 function ligaTip(el, html) {
   el.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) mostraTip(e, html, false); });
@@ -610,6 +657,7 @@ function desenhaGantt() {
   const xa = x(AGORA);
   svg += `<line x1="${xa}" x2="${xa}" y1="${topo - 6}" y2="${H}" stroke="var(--critical)" stroke-width="2"/></svg>`;
   el.innerHTML = svg;
+  regCur(el, "gantt", { W, a: rotulo, b: W - 4, ini: +ini, fim: +fim, y1: topo - 6, y2: H });
 
   const hm = el.querySelector(".hitm");
   if (hm) {
@@ -828,6 +876,7 @@ function desenhaMare() {
   if (xa >= ml && xa <= W - mr) svg += `<line x1="${xa}" x2="${xa}" y1="${mt - 6}" y2="${H - mb}" stroke="var(--critical)" stroke-width="2"/>`;
   svg += `<rect class="hitm2" x="${ml}" y="${mt - 6}" width="${W - ml - mr}" height="${H - mt - mb + 6}" fill="transparent"/></svg>`;
   el.innerHTML = svg;
+  regCur(el, "fc", { W, a: ml, b: W - mr, ini: +ini, fim: +fim, y1: mt - 6, y2: H - mb });
   const hm = el.querySelector(".hitm2");
   const msAt = ev => { const bb = el.getBoundingClientRect(), xx = (ev.clientX - bb.left) * (W / bb.width); return +ini + (xx - ml) / (W - ml - mr) * (fim - ini); };
   const html = ev => { const ms = msAt(ev), h = alturaMare(ms); if (h === null) return "";
@@ -889,6 +938,7 @@ function linhasTempo(el, series, unid, ligar, refs = [], emNos = false) {
     svg += `<path d="${s.pts.map((p, i) => (i ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join(" ")}" fill="none" stroke="${s.cor}" stroke-width="2"${s.trac ? ' stroke-dasharray="5 3"' : ""}/>`; });
   svg += `</g><rect class="hitt" x="${ml}" y="${mt}" width="${W - ml - mr}" height="${H - mt - mb}" fill="transparent"/></svg>`;
   el.innerHTML = svg;
+  regCur(el, "fc", { W, a: ml, b: W - mr, ini: +ini, fim: +fim, y1: mt, y2: H - mb });
   const msAt = ev => { const bb = el.getBoundingClientRect(), xx = (ev.clientX - bb.left) * (W / bb.width); return +ini + (xx - ml) / (W - ml - mr) * (fim - ini); };
   const html = ev => { const t = msAt(ev);
     const l = series.map(s => { if (!s.pts.length) return ""; const p = s.pts.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a);
@@ -941,6 +991,8 @@ function desenhaBarra() {
   const janela = fim - ini || 1;
   $("#bFaixa").innerHTML = noPeriodo.map(p => `<i title="Barra ${esc(p.situacao.toLowerCase())}: ${fmt(p.a)} → ${fmt(p.z)}" style="width:${((p.z - p.a) / janela * 100).toFixed(3)}%;background:${COR_BARRA[p.situacao] || "var(--text-secondary)"}"></i>`).join("");
   $("#bFaixa").setAttribute("aria-label", "Linha do tempo da barra no período");
+  $("#bFaixa").insertAdjacentHTML("beforeend", '<b class="curv"></b>');
+  bJan = { ini: +ini, fim: +fim }; bMostra(bPin);
   const pct = v => (v / janela * 100).toFixed(0).replace(".", ",") + "%";
   const cobre = noPeriodo.length ? Math.min(...noPeriodo.map(p => +p.a)) : +fim;
   $("#bResumo").textContent = `Período: ${fmt(ini, true)} → ${fmt(fim, true)}. ` + (cobre - ini > 36e5 ? "Registros começam em " + fmt(new Date(cobre), true) + " (início da coleta). " : "");
