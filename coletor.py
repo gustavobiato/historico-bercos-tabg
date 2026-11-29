@@ -80,7 +80,6 @@ ARQ_ALTERACOES = DIR_DADOS / "alteracoes.csv"
 ARQ_OCUPACAO = DIR_DADOS / "ocupacao_bercos.csv"
 ARQ_SITUACAO = DIR_DADOS / "situacao_bercos.csv"
 ARQ_BARRA = DIR_DADOS / "restricoes_barra.csv"
-ARQ_AMOSTRA_RB = DIR_DADOS / "amostra_celula_rb.html"
 
 USER_AGENT = ("Mozilla/5.0 (compatible; historico-bercos-tabg/1.0; "
               "coleta a cada 15 min para registro histórico)")
@@ -234,22 +233,58 @@ RE_SIMBOLO = re.compile(r"[^\w\s\[\]()][\ufe0f\u200d]*")
 FAINAS = ["ATR", "DES", "PON", "NAV"]
 
 
-def extrair_rebocadores(cel) -> list[dict]:
-    """Lista os rebocadores designados na célula RB.
+RE_NOME_REB = re.compile(r"(?P<nome>[^\[\]()]+?)\s*\[(?P<tracao>\d+(?:[.,]\d+)?)\]\s*"
+                         r"(?:\((?P<tipo>[^)]*)\))?")
 
-    Formato do site: 'REBOCADOR FAINAS 1 ATR 2 DES 3 PON 4 NAV
-    SAAM PATAXÓ [52,81] (AZ) ⚪ ⚪ ⚪ ⚪ ARTHUR [70,68] (AZ) ⚪ ⚪ ⚪ ⚪ ...'
-    -> nome, valor entre colchetes, tipo entre parênteses e um símbolo por faina.
+
+def cor_faina(td) -> str:
+    """Cor do status da faina, definida no site por classe CSS (o símbolo é o mesmo)."""
+    classes = " ".join(
+        c for el in [td, *td.find_all(True)] for c in (el.get("class") or [])).lower()
+    if "verde" in classes:
+        return "verde"
+    if "vermelho" in classes:
+        return "vermelho"
+    return ""
+
+
+def extrair_rebocadores(cel) -> list[dict]:
+    """Rebocadores designados, a partir da tabela aninhada na célula RB.
+
+    Cada linha da tabela do site: 'SAAM PATAXÓ [52,81] (AZ)' + 4 células de
+    faina (1 ATR, 2 DES, 3 PON, 4 NAV), cujo status é a COR do símbolo
+    (classes SimboloFainaVerde / SimboloFainaVermelho). Linhas com a classe
+    'linhaVermelha' são destacadas pelo site.
     """
+    saida = []
+    for tr in cel.find_all("tr"):
+        tds = tr.find_all("td", recursive=False)
+        if len(tds) < 2:
+            continue
+        m = RE_NOME_REB.match(limpa(tds[0].get_text(" ")))
+        if not m or not limpa(m.group("nome")):
+            continue
+        classes_tr = " ".join(tr.get("class") or []).lower()
+        saida.append(dict(
+            nome=limpa(m.group("nome")), tracao=m.group("tracao"),
+            tipo=limpa(m.group("tipo") or ""),
+            fainas=[cor_faina(td) for td in tds[1:1 + len(FAINAS)]],
+            destaque="vermelha" in classes_tr, titulo=limpa(tr.get("title") or "")))
+    return saida or extrair_rebocadores_por_texto(cel)
+
+
+def extrair_rebocadores_por_texto(cel) -> list[dict]:
+    """Plano B, se a estrutura de tabela do site mudar: lê o texto corrido
+    ('SAAM PATAXÓ [52,81] (AZ) ⚪ ⚪ ⚪ ⚪ ...'). Sem as cores, o status das
+    fainas fica vazio."""
     texto = RE_CAB_REB.sub("", limpa(cel.get_text(" ")))
     saida = []
     for m in RE_REB.finditer(texto):
         nome = limpa(m.group("nome"))
-        if not nome:
-            continue
-        saida.append(dict(nome=nome, tracao=m.group("tracao"),
-                          tipo=limpa(m.group("tipo") or ""),
-                          fainas=RE_SIMBOLO.findall(m.group("status") or "")))
+        if nome:
+            saida.append(dict(nome=nome, tracao=m.group("tracao"),
+                              tipo=limpa(m.group("tipo") or ""),
+                              fainas=[""] * len(FAINAS), destaque=False, titulo=""))
     return saida
 
 
@@ -329,7 +364,6 @@ def extrair_manobras(html: str, lido_em: datetime) -> tuple[list[dict], int]:
                     reg["rebocadores"] = ", ".join(t["nome"] for t in tugs)
                     reg["rebocadores_detalhe"] = (
                         json.dumps(tugs, ensure_ascii=False) if tugs else "")
-                    AMOSTRAS_RB.append(str(cel))
         completo = texto_com_atributos(tr)
         reg["navio"] = nome_navio(reg["navio"])
         if m := RE_IMO.search(completo):
@@ -693,16 +727,6 @@ def atualizar_restricoes(areas: list[dict], lido_em: datetime) -> list[dict]:
     return periodos
 
 
-AMOSTRAS_RB: list[str] = []
-
-
-def salvar_amostra_rb() -> None:
-    """Guarda o HTML de uma célula RB real, para validar o leitor de rebocadores."""
-    if AMOSTRAS_RB:
-        ARQ_AMOSTRA_RB.parent.mkdir(parents=True, exist_ok=True)
-        ARQ_AMOSTRA_RB.write_text(AMOSTRAS_RB[0], encoding="utf-8")
-
-
 def salvar_debug(html: str, motivo: str) -> None:
     DIR_DEBUG.mkdir(exist_ok=True)
     (DIR_DEBUG / "ultima_pagina.html").write_text(html, encoding="utf-8")
@@ -723,7 +747,6 @@ def main() -> int:
         print("ERRO: layout não reconhecido. HTML salvo em debug/.", file=sys.stderr)
         return 1
 
-    salvar_amostra_rb()
     atualizar_restricoes(extrair_status_areas(html), lido_em)
     acrescentar_observacoes(obs)
     manobras = consolidar(obs, lido_em)

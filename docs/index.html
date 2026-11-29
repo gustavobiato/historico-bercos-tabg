@@ -87,6 +87,36 @@ td.num { font-variant-numeric: tabular-nums; }
   .mob { display: block; }
   td { white-space: normal; }
 }
+details.rebd { margin-top: 8px; }
+tr.semb > td { border-bottom: 0; }
+tr.rebrow > td { padding-top: 0; white-space: normal; }
+tr.rebrow details.rebd { margin: 0 0 4px; }
+tr.rebrow .reb { max-width: 460px; }
+details.rebd > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--info-text);
+  list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+  border-radius: 999px; background: var(--surface-2); user-select: none; }
+details.rebd > summary::-webkit-details-marker { display: none; }
+details.rebd > summary::after { content: "▾"; font-size: 10px; transition: transform .15s; }
+details.rebd[open] > summary::after { transform: rotate(180deg); }
+.reb { margin-top: 8px; min-width: 232px; font-size: 12px; }
+.reb .rh, .reb .rt { display: grid; grid-template-columns: minmax(0, 1fr) 44px repeat(4, 26px);
+  align-items: center; column-gap: 4px; padding: 6px 4px; }
+.reb .rh { color: var(--text-secondary); font-size: 10px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; border-bottom: 1px solid var(--border); }
+.reb .rh .c, .reb .rt .f { justify-self: center; }
+.reb .rt { border-bottom: 1px solid var(--grid); }
+.reb .rt:last-of-type { border-bottom: 0; }
+.reb .rt.dest { box-shadow: inset 3px 0 0 var(--warning); background: var(--surface-2); }
+.reb .tn { font-weight: 600; line-height: 1.25; }
+.reb .tp { font-size: 10px; font-weight: 600; color: var(--text-secondary); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+.reb .tm { color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+.f { width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-sizing: border-box; }
+.f.verde { background: var(--good); }
+.f.vermelho { border: 2px solid var(--critical); background: transparent; }
+.f.nd { border: 2px dotted var(--text-secondary); }
+.reb .rl { display: flex; gap: 12px; align-items: center; padding: 6px 4px 0; font-size: 10px; color: var(--text-secondary); }
+.reb .rl span { display: inline-flex; align-items: center; gap: 5px; }
 footer { font-size: 12px; color: var(--text-secondary); text-align: center; padding-bottom: 8px; }
 </style>
 </head>
@@ -153,7 +183,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
 </div>
 
 <script>
-const DADOS = {"gerado_em": "2026-11-28T22:38:38-03:00", "inicio_coleta": "2026-11-28T18:22:19-03:00", "status_barra": "BARRA RESTRITA DESDE 28/11/2026 06:23 Embarque e desembarque em águas abrigadas para navios e supplies. Barra Grande restrita a 10,50m de calado. Canal Varrido fechado para saídas noturnas", "bercos": ["PP-1", "PP-2", "PS-1", "PS-2"], "situacao": [{"atualizado_em": "2026-11-28T22:38:34-03:00", "berco": "PP-1", "status": "ocupado", "navio": "RIO GRANDE", "desde": "", "saida_prevista": "2026-11-29T00:00:00-03:00", "proxima_entrada_navio": "MADRE DE DEUS", "proxima_entrada_pob": "2026-11-29T05:00:00-03:00"}], "manobras": [{"id": "9492062_S_2026-11-29T00:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "RIO GRANDE", "imo": "9492062", "mmsi": "311065500", "movimento": "S", "de": "PP-1", "para": "", "berco_saida": "PP-1", "berco_entrada": "", "pob_inicial": "2026-11-29T00:00:00-03:00", "pob_final": "2026-11-29T00:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T22:38:34-03:00", "n_leituras": "10", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "8,60", "loa": "248,00", "boca": "42,03", "dwt": "105224", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO", "rebocadores": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE", "rebocadores_detalhe": "[{\"nome\": \"SAAM PATAXÓ\", \"tracao\": \"52,81\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM PARECI\", \"tracao\": \"52,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"ARTHUR\", \"tracao\": \"70,68\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM CHILE\", \"tracao\": \"70,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}]"}, {"id": "9492050_E_2026-11-29T05:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "MADRE DE DEUS", "imo": "9492050", "mmsi": "311065400", "movimento": "E", "de": "", "para": "PP-1", "berco_saida": "", "berco_entrada": "PP-1", "pob_inicial": "2026-11-29T05:00:00-03:00", "pob_final": "2026-11-29T05:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T22:38:34-03:00", "n_leituras": "10", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "14,60", "loa": "248,00", "boca": "42,03", "dwt": "105283", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO", "rebocadores": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE", "rebocadores_detalhe": "[{\"nome\": \"SAAM PATAXÓ\", \"tracao\": \"52,81\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM PARECI\", \"tracao\": \"52,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"ARTHUR\", \"tracao\": \"70,68\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM CHILE\", \"tracao\": \"70,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}]"}], "ocupacao": [{"berco": "PP-1", "navio": "RIO GRANDE", "imo": "9492062", "entrada_pob": "", "entrada_situacao": "", "saida_pob": "2026-11-29T00:00:00-03:00", "saida_situacao": "programada", "horas_atracado": "", "id_entrada": "", "id_saida": "9492062_S_2026-11-29T00:00", "observacao": "já estava atracado antes do início da coleta"}, {"berco": "PP-1", "navio": "MADRE DE DEUS", "imo": "9492050", "entrada_pob": "2026-11-29T05:00:00-03:00", "entrada_situacao": "programada", "saida_pob": "", "saida_situacao": "", "horas_atracado": "", "id_entrada": "9492050_E_2026-11-29T05:00", "id_saida": "", "observacao": ""}], "alteracoes": [{"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T00:00:00-03:00"}, {"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492050_E_2026-11-29T05:00", "navio": "MADRE DE DEUS", "movimento": "E", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T05:00:00-03:00"}, {"lido_em": "2026-11-28T22:21:34-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "alteração de dado", "campo": "cal", "valor_anterior": "8,50", "valor_novo": "8,60"}, {"lido_em": "2026-11-28T22:38:34-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "rebocadores designados", "campo": "rebocadores", "valor_anterior": "", "valor_novo": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"}, {"lido_em": "2026-11-28T22:38:34-03:00", "id": "9492050_E_2026-11-29T05:00", "navio": "MADRE DE DEUS", "movimento": "E", "tipo": "rebocadores designados", "campo": "rebocadores", "valor_anterior": "", "valor_novo": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"}], "barra": [{"area": "BAÍA DE GUANABARA", "situacao": "RESTRITA", "desde": "2026-11-28T06:23:00-03:00", "detalhes": "Embarque e desembarque em águas abrigadas para navios e supplies. Barra Grande restrita a 10,50m de calado. Canal Varrido fechado para saídas noturnas", "inicio": "2026-11-28T06:23:00-03:00", "fim": "", "primeira_leitura": "2026-11-28T20:18:45-03:00", "ultima_leitura": "2026-11-28T22:38:34-03:00", "n_leituras": "6"}]};
+const DADOS = {"gerado_em": "2026-11-28T22:41:32-03:00", "inicio_coleta": "2026-11-28T18:22:19-03:00", "status_barra": "BARRA RESTRITA DESDE 28/11/2026 06:23 Embarque e desembarque em águas abrigadas para navios e supplies. Barra Grande restrita a 10,50m de calado. Canal Varrido fechado para saídas noturnas", "bercos": ["PP-1", "PP-2", "PS-1", "PS-2"], "situacao": [{"atualizado_em": "2026-11-28T22:38:34-03:00", "berco": "PP-1", "status": "ocupado", "navio": "RIO GRANDE", "desde": "", "saida_prevista": "2026-11-29T00:00:00-03:00", "proxima_entrada_navio": "MADRE DE DEUS", "proxima_entrada_pob": "2026-11-29T05:00:00-03:00"}], "manobras": [{"id": "9492062_S_2026-11-29T00:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "RIO GRANDE", "imo": "9492062", "mmsi": "311065500", "movimento": "S", "de": "PP-1", "para": "", "berco_saida": "PP-1", "berco_entrada": "", "pob_inicial": "2026-11-29T00:00:00-03:00", "pob_final": "2026-11-29T00:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T22:38:34-03:00", "n_leituras": "10", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "8,60", "loa": "248,00", "boca": "42,03", "dwt": "105224", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO", "rebocadores": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE", "rebocadores_detalhe": "[{\"nome\": \"SAAM PATAXÓ\", \"tracao\": \"52,81\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM PARECI\", \"tracao\": \"52,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"ARTHUR\", \"tracao\": \"70,68\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM CHILE\", \"tracao\": \"70,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}]"}, {"id": "9492050_E_2026-11-29T05:00", "situacao": "programada", "motivo": "", "situacao_lista": "na lista", "navio": "MADRE DE DEUS", "imo": "9492050", "mmsi": "311065400", "movimento": "E", "de": "", "para": "PP-1", "berco_saida": "", "berco_entrada": "PP-1", "pob_inicial": "2026-11-29T05:00:00-03:00", "pob_final": "2026-11-29T05:00:00-03:00", "n_reprogramacoes": "0", "primeira_leitura": "2026-11-28T18:22:19-03:00", "ultima_leitura": "2026-11-28T22:38:34-03:00", "n_leituras": "10", "leituras_ausente": "0", "saiu_da_lista_em": "", "substituida_por": "", "substitui": "", "cal": "14,60", "loa": "248,00", "boca": "42,03", "dwt": "105283", "gt": "62753", "rb": "", "emp_rb": "SAA", "agencia": "GAC RIO", "rebocadores": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE", "rebocadores_detalhe": "[{\"nome\": \"SAAM PATAXÓ\", \"tracao\": \"52,81\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM PARECI\", \"tracao\": \"52,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"ARTHUR\", \"tracao\": \"70,68\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}, {\"nome\": \"SAAM CHILE\", \"tracao\": \"70,16\", \"tipo\": \"AZ\", \"fainas\": [\"⚪\", \"⚪\", \"⚪\", \"⚪\"]}]"}], "ocupacao": [{"berco": "PP-1", "navio": "RIO GRANDE", "imo": "9492062", "entrada_pob": "", "entrada_situacao": "", "saida_pob": "2026-11-29T00:00:00-03:00", "saida_situacao": "programada", "horas_atracado": "", "id_entrada": "", "id_saida": "9492062_S_2026-11-29T00:00", "observacao": "já estava atracado antes do início da coleta"}, {"berco": "PP-1", "navio": "MADRE DE DEUS", "imo": "9492050", "entrada_pob": "2026-11-29T05:00:00-03:00", "entrada_situacao": "programada", "saida_pob": "", "saida_situacao": "", "horas_atracado": "", "id_entrada": "9492050_E_2026-11-29T05:00", "id_saida": "", "observacao": ""}], "alteracoes": [{"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T00:00:00-03:00"}, {"lido_em": "2026-11-28T18:22:19-03:00", "id": "9492050_E_2026-11-29T05:00", "navio": "MADRE DE DEUS", "movimento": "E", "tipo": "nova manobra", "campo": "pob_final", "valor_anterior": "", "valor_novo": "2026-11-29T05:00:00-03:00"}, {"lido_em": "2026-11-28T22:21:34-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "alteração de dado", "campo": "cal", "valor_anterior": "8,50", "valor_novo": "8,60"}, {"lido_em": "2026-11-28T22:38:34-03:00", "id": "9492062_S_2026-11-29T00:00", "navio": "RIO GRANDE", "movimento": "S", "tipo": "rebocadores designados", "campo": "rebocadores", "valor_anterior": "", "valor_novo": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"}, {"lido_em": "2026-11-28T22:38:34-03:00", "id": "9492050_E_2026-11-29T05:00", "navio": "MADRE DE DEUS", "movimento": "E", "tipo": "rebocadores designados", "campo": "rebocadores", "valor_anterior": "", "valor_novo": "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"}], "barra": [{"area": "BAÍA DE GUANABARA", "situacao": "RESTRITA", "desde": "2026-11-28T06:23:00-03:00", "detalhes": "Embarque e desembarque em águas abrigadas para navios e supplies. Barra Grande restrita a 10,50m de calado. Canal Varrido fechado para saídas noturnas", "inicio": "2026-11-28T06:23:00-03:00", "fim": "", "primeira_leitura": "2026-11-28T20:18:45-03:00", "ultima_leitura": "2026-11-28T22:38:34-03:00", "n_leituras": "6"}]};
 
 const $ = s => document.querySelector(s);
 const dt = s => s ? new Date(s) : null;
@@ -164,6 +194,23 @@ const AGORA = new Date(DADOS.gerado_em);
 const MOV = { E: "Entrada", S: "Saída", M: "Mudança" };
 const MAN = Object.fromEntries(DADOS.manobras.map(m => [m.id, m]));
 const cal = v => v ? `${esc(v)} m` : "–";
+const FAINAS = ["ATR", "DES", "PON", "NAV"];
+const tugsDe = m => { try { return JSON.parse((m && m.rebocadores_detalhe) || "[]"); } catch { return []; } };
+function rebHTML(m, rotulo, aberto) {
+  const r = tugsDe(m);
+  if (!r.length) return "";
+  const dot = (c, i) => `<i class="f ${c === "verde" ? "verde" : c === "vermelho" ? "vermelho" : "nd"}" title="${FAINAS[i]}: ${c || "sem informação"}"></i>`;
+  return `<details class="rebd"${aberto ? " open" : ""}><summary>${esc(rotulo)} · ${r.length}</summary>
+    <div class="reb">
+      <div class="rh"><span>Rebocador</span><span style="text-align:right">Tração</span>${FAINAS.map(f => `<span class="c">${f}</span>`).join("")}</div>
+      ${r.map(t => `<div class="rt${t.destaque ? " dest" : ""}"${t.titulo ? ` title="${esc(t.titulo)}"` : ""}>
+        <span class="tn">${esc(t.nome)}${t.tipo ? `<span class="tp">${esc(t.tipo)}</span>` : ""}</span>
+        <span class="tm">${esc(t.tracao)} t</span>
+        ${[0, 1, 2, 3].map(i => dot((t.fainas || [])[i] || "", i)).join("")}</div>`).join("")}
+      <div class="rl"><span><i class="f verde"></i>verde</span><span><i class="f vermelho"></i>vermelho</span><span>status das fainas, cores do site</span></div>
+    </div></details>`;
+}
+const nomesTugs = m => tugsDe(m).map(t => esc(t.nome)).join(", ");
 const NOME_CAMPO = { cal: "calado", agencia: "agência", rb: "rebocadores", emp_rb: "empresa de reboque", navio: "nome do navio" };
 
 function chipSituacao(s) {
@@ -193,7 +240,7 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
   const s = sitPorBerco[b] || {};
   const ocupado = s.status === "ocupado";
   const chip = ocupado ? '<span class="chip info">Ocupado</span>' : '<span class="chip ok">Livre</span>';
-  const linhas = [];
+  const linhas = [], extras = [];
   if (ocupado) {
     const p = DADOS.ocupacao.find(o => o.berco === b && o.navio === s.navio
       && (o.entrada_pob || "") === (s.desde || "") && (o.saida_pob || "") === (s.saida_prevista || "")) || {};
@@ -203,17 +250,20 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
     linhas.push(["Agência", esc(sai.agencia || ent.agencia || "–")]);
     if (ent.cal) linhas.push(["Calado cheg.", cal(ent.cal)]);
     if (sai.cal) linhas.push(["Calado saída", cal(sai.cal)]);
+    if (tugsDe(sai).length) extras.push(rebHTML(sai, "Rebocadores da saída"));
+    else if (tugsDe(ent).length) extras.push(rebHTML(ent, "Rebocadores da entrada"));
   }
   if (s.proxima_entrada_navio) {
     const p = DADOS.ocupacao.find(o => o.berco === b && o.entrada_pob === s.proxima_entrada_pob) || {};
     const ent = MAN[p.id_entrada] || {};
     linhas.push(["Próx. entrada", `${esc(s.proxima_entrada_navio)} · ${fmt(dt(s.proxima_entrada_pob))}`
       + `<div class="sub">${[ent.cal && "calado " + cal(ent.cal), ent.agencia && esc(ent.agencia)].filter(Boolean).join(" · ")}</div>`]);
+    if (tugsDe(ent).length) extras.push(rebHTML(ent, "Rebocadores da próx. entrada"));
   }
   if (!linhas.length) linhas.push(["", "Nenhuma manobra publicada"]);
   return `<article class="card"><div class="top"><span class="berco">${esc(b)}</span>${chip}</div>
     ${ocupado ? `<div class="navio">${esc(s.navio)}</div>` : ""}
-    <dl>${linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></article>`;
+    <dl>${linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${extras.join("")}</article>`;
 }).join("");
 
 // ------------------------------------------------------------ linha do tempo
@@ -306,6 +356,7 @@ function desenhaGantt() {
     const html = `<b>${esc(p.navio)} · ${esc(p.berco)}</b>
       Agência: ${esc(sai.agencia || ent.agencia || "–")}<br>
       Calado chegada: ${cal(ent.cal)} · saída: ${cal(sai.cal)}<br>
+      ${nomesTugs(sai) || nomesTugs(ent) ? `Rebocadores: ${nomesTugs(sai) || nomesTugs(ent)}<br>` : ""}
       Entrada: ${p.entrada_pob ? fmt(dt(p.entrada_pob)) : "antes da coleta"}<br>
       Saída: ${p.saida_pob ? fmt(dt(p.saida_pob)) : "não publicada"}<br>
       ${p.horas_atracado ? `Atracado: ${p.horas_atracado.replace(".", ",")} h<br>` : ""}
@@ -361,7 +412,7 @@ function desenhaTabela() {
     .filter(m => (!b || m.berco_entrada === b || m.berco_saida === b) && (!s || m.situacao === s) && (!ag || m.agencia === ag)
       && (!q || m.navio.toUpperCase().includes(q)))
     .sort((a, z) => (z.pob_final || "").localeCompare(a.pob_final || ""));
-  $("#tbody").innerHTML = linhas.length ? linhas.map(m => `<tr>
+  $("#tbody").innerHTML = linhas.length ? linhas.map(m => `<tr${tugsDe(m).length ? ' class="semb"' : ""}>
       <td class="num">${fmt(dt(m.pob_final))}</td>
       <td><b>${esc(m.navio)}</b>${m.substituida_por ? `<div class="sub">substituído por ${esc(m.substituida_por)}</div>` : ""}${m.substitui ? `<div class="sub">no lugar de ${esc(m.substitui)}</div>` : ""}
         <div class="mob">${MOV[m.movimento] || esc(m.movimento)} · ${esc(m.de || "–")} → ${esc(m.para || "–")}<br>Calado ${cal(m.cal)} · ${esc(m.agencia || "–")}<br>${chipSituacao(m.situacao)}</div></td>
@@ -370,7 +421,8 @@ function desenhaTabela() {
       <td class="col-x">${chipSituacao(m.situacao)}</td>
       <td class="col-x num">${cal(m.cal)}</td>
       <td class="num">${+m.n_reprogramacoes ? m.n_reprogramacoes : "–"}</td>
-      <td class="col-x">${esc(m.agencia)}</td></tr>`).join("")
+      <td class="col-x">${esc(m.agencia)}</td></tr>`
+      + (tugsDe(m).length ? `<tr class="rebrow"><td colspan="8">${rebHTML(m, "Rebocadores")}</td></tr>` : "")).join("")
     : `<tr><td colspan="8" class="vazio">Nenhuma manobra encontrada.</td></tr>`;
 }
 ["fBerco", "fSit", "fAg", "fBusca"].forEach(id => $("#" + id).addEventListener("input", desenhaTabela));
@@ -381,6 +433,7 @@ const descreve = a => {
   if (a.campo === "pob_final" && a.valor_anterior)
     return `${a.tipo}: ${fmt(dt(a.valor_anterior))} → ${fmt(dt(a.valor_novo))}`;
   if (a.campo === "situacao_lista") return a.tipo;
+  if (a.campo === "rebocadores") return `rebocadores: ${esc(a.valor_anterior || "–")} → ${esc(a.valor_novo)}`;
   if (NOME_CAMPO[a.campo] && a.tipo.startsWith("alteração"))
     return `${NOME_CAMPO[a.campo]}: ${esc(a.valor_anterior || "–")} → ${esc(a.valor_novo)}${a.campo === "cal" ? " m" : ""}`;
   if (a.tipo === "nova manobra") return `nova manobra (${MOV[a.movimento] || a.movimento}) para ${fmt(dt(a.valor_novo))}`;
