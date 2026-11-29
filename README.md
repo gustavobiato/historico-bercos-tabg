@@ -154,4 +154,4 @@ A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (mo
 
 ### Filtro por datas e exportação
 
-Na aba **Histórico**, os campos **De / Até** (ou os atalhos 7 d, 30 d, 90 d, 1 ano, Tudo) limitam as ocupações e os eventos AIS ao período: entra tudo que tocou o intervalo. Combina com o filtro de berço e a busca por navio/IMO. **Baixar CSV** exporta as ocupações exibidas (separador `;`, UTF-8 com BOM, pronto para o Excel).
+Nas abas **Histórico** e **Restrições da barra**, os campos **De / Até** (ou os atalhos 7 d, 30 d, 90 d, 1 ano, Tudo) limitam as ocupações e os eventos AIS ao período: entra tudo que tocou o intervalo. Combina com o filtro de berço e a busca por navio/IMO. **Baixar CSV** exporta os registros exibidos (ocupações ou restrições da barra) (separador `;`, UTF-8 com BOM, pronto para o Excel).
