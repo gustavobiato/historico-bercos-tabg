@@ -127,4 +127,4 @@ usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticage
 
 ## Piloto AIS (opcional)
 
-`ais_coletor.py` escuta o AISStream.io por ~75 s a cada coleta e grava `data/ais_posicoes.csv` (última posição de cada navio na parte interna da Baía de Guanabara) e `data/ais_navios.csv` (MMSI → IMO, nome, calado). Só roda se existir o segredo `AISSTREAM_API_KEY` (Settings → Secrets and variables → Actions); sem ele é ignorado. Uso pessoal; a chave nunca vai no código.
+`ais_coletor.py` escuta o AISStream.io por ~200 s a cada coleta e grava `data/ais_posicoes.csv` (última posição de cada navio na parte interna da Baía de Guanabara) e `data/ais_navios.csv` (MMSI → IMO, nome, calado). Só roda se existir o segredo `AISSTREAM_API_KEY` (Settings → Secrets and variables → Actions); sem ele é ignorado. Uso pessoal; a chave nunca vai no código.
