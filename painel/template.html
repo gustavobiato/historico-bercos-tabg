@@ -206,7 +206,7 @@ function rebHTML(m, rotulo, aberto) {
   const dot = (c, i) => `<i class="f ${c === "verde" ? "verde" : c === "vermelho" ? "vermelho" : "nd"}" title="${FAINAS[i]}: ${c || "sem informação"}"></i>`;
   return `<details class="rebd"${aberto ? " open" : ""}><summary>${esc(rotulo)} · ${r.length}</summary>
     <div class="reb">
-      <div class="rh"><span>Rebocador</span><span style="text-align:right">Tração</span>${FAINAS.map(f => `<span class="c">${f}</span>`).join("")}</div>
+      <div class="rh"><span>Rebocador</span><span style="text-align:right">Bollard pull</span>${FAINAS.map(f => `<span class="c">${f}</span>`).join("")}</div>
       ${r.map(t => `<div class="rt${t.destaque ? " dest" : ""}"${t.titulo ? ` title="${esc(t.titulo)}"` : ""}>
         <span class="tn">${esc(t.nome)}${t.tipo ? `<span class="tp">${esc(t.tipo)}</span>` : ""}</span>
         <span class="tm">${esc(t.tracao)} t</span>
