@@ -122,6 +122,17 @@ details.rebd[open] > summary::after { transform: rotate(180deg); }
 .reb .rl { display: flex; gap: 12px; align-items: center; padding: 6px 4px 0; font-size: 10px; color: var(--text-secondary); }
 .reb .rl span { display: inline-flex; align-items: center; gap: 5px; }
 footer { font-size: 12px; color: var(--text-secondary); text-align: center; padding-bottom: 8px; }
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 4px 0 16px; }
+.abas button { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 14px; font-weight: 600;
+  padding: 10px 14px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.abas button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--series-1); }
+.abas button:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+.hist-cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.hist-cab .rs { color: var(--text-secondary); font-size: 12px; }
+.hist-berco { margin-bottom: 18px; }
+#hBerco { flex-wrap: wrap; max-width: 100%; }
+#hBerco button { white-space: nowrap; padding: 6px 10px; }
+#hBusca { min-width: 0; flex: 1 1 180px; }
 </style>
 </head>
 <body>
@@ -133,6 +144,12 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     <div class="barra" id="barra"></div>
   </header>
 
+  <nav class="abas" role="tablist" aria-label="Seções">
+    <button role="tab" id="tab-painel" aria-controls="aba-painel" aria-selected="true" data-aba="painel">Painel</button>
+    <button role="tab" id="tab-hist" aria-controls="aba-hist" aria-selected="false" data-aba="historico">Histórico por berço</button>
+  </nav>
+
+  <div id="aba-painel" role="tabpanel" aria-labelledby="tab-painel">
   <section class="cards" id="cards" aria-label="Situação atual dos berços"></section>
 
   <section class="panel">
@@ -180,6 +197,20 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     <h2>Últimas alterações</h2>
     <div class="alt" id="alteracoes"></div>
   </section>
+
+  </div>
+
+  <div id="aba-hist" role="tabpanel" aria-labelledby="tab-hist" hidden>
+    <section class="panel">
+      <div class="filtros">
+        <h2 style="margin:0;flex:1">Histórico completo por berço</h2>
+        <div class="seg" id="hBerco" role="group" aria-label="Berço"></div>
+        <input type="search" id="hBusca" placeholder="Buscar navio ou IMO…" aria-label="Buscar navio ou IMO">
+      </div>
+      <div class="sub" id="hResumo"></div>
+    </section>
+    <div id="hLista"></div>
+  </div>
 
   <footer>Fonte: praticagem-rj.com.br · coleta automática a cada 15 min · situações “prováveis” são inferidas pela saída da lista e pela sequência de manobras do berço.</footer>
 </div>
@@ -467,7 +498,63 @@ $("#restricoes").innerHTML = BARRA.length ? BARRA.slice().reverse().slice(0, 40)
   : '<p class="vazio">Sem registros ainda.</p>';
 
 desenhaGantt(); desenhaKpis(); desenhaTabela();
-let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(desenhaGantt, 150); });
+
+// ---- Abas e histórico completo por berço
+function abre(aba) {
+  const h = aba === "historico";
+  $("#aba-painel").hidden = h; $("#aba-hist").hidden = !h;
+  document.querySelectorAll(".abas button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === aba)));
+  escondeTip(true);
+  if (h) desenhaHistorico(); else desenhaGantt();
+  history.replaceState(null, "", h ? "#historico" : location.pathname + location.search);
+}
+document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => abre(b.dataset.aba)));
+
+let hFiltro = "";
+function durTxt(h) { return h < 48 ? `${h.toFixed(1).replace(".", ",")} h` : `${(h / 24).toFixed(1).replace(".", ",")} d`; }
+function desenhaHistorico() {
+  const q = $("#hBusca").value.trim().toUpperCase();
+  $("#hBerco").innerHTML = ["", ...DADOS.bercos].map(b =>
+    `<button data-b="${esc(b)}" aria-pressed="${b === hFiltro}">${b || "Todos"}</button>`).join("");
+  $("#hBerco").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { hFiltro = x.dataset.b; desenhaHistorico(); }));
+  let total = 0;
+  $("#hLista").innerHTML = DADOS.bercos.filter(b => !hFiltro || b === hFiltro).map(b => {
+    const ps = DADOS.ocupacao.filter(o => o.berco === b)
+      .filter(o => !q || (o.navio || "").toUpperCase().includes(q) || (o.imo || "").includes(q))
+      .sort((x, y) => (y.entrada_pob || y.saida_pob || "").localeCompare(x.entrada_pob || x.saida_pob || ""));
+    total += ps.length;
+    const horas = ps.reduce((a, o) => a + (o.horas_atracado ? parseFloat(o.horas_atracado) : 0), 0);
+    const linhas = ps.map(o => {
+      const ent = MAN[o.id_entrada] || {}, sai = MAN[o.id_saida] || {};
+      const ini = dt(o.entrada_pob), fim = dt(o.saida_pob);
+      const prev = ini && ini > AGORA;
+      const perm = o.horas_atracado ? durTxt(parseFloat(o.horas_atracado))
+        : (ini && !fim && !prev ? durTxt((AGORA - ini) / 36e5) + " (em andamento)" : "–");
+      const sit = prev ? "programada" : (o.entrada_situacao || o.saida_situacao || "");
+      const calx = [ent.cal && "ch. " + cal(ent.cal), sai.cal && "saída " + cal(sai.cal)].filter(Boolean).join(" · ") || "–";
+      const ag = sai.agencia || ent.agencia || "–";
+      return `<tr>
+        <td><b>${esc(o.navio)}</b>${o.imo ? `<div class="sub">IMO ${esc(o.imo)}</div>` : ""}${o.observacao ? `<div class="sub">${esc(o.observacao)}</div>` : ""}
+          <div class="mob">Saída: ${fim ? fmt(fim, true) : "–"} · ${perm}<br>Calado ${calx} · ${esc(ag)}<br>${chipSituacao(sit)}</div></td>
+        <td class="num">${ini ? fmt(ini, true) : "antes da coleta"}</td>
+        <td class="num col-x">${fim ? fmt(fim, true) : (ini && !prev ? "atracado" : "–")}</td>
+        <td class="num col-x">${perm}</td>
+        <td class="col-x">${calx}</td>
+        <td class="col-x">${esc(ag)}</td>
+        <td class="col-x">${chipSituacao(sit)}</td></tr>`;
+    }).join("");
+    return `<section class="panel hist-berco">
+      <div class="hist-cab"><h2 style="margin:0">${esc(b)}</h2>
+        <span class="rs">${b.startsWith("PG") ? "Píer de GNL" : "Ilha d'Água"} · ${ps.length} ocupaç${ps.length === 1 ? "ão" : "ões"}${horas ? " · " + durTxt(horas) + " atracado" : ""}</span></div>
+      ${ps.length ? `<div class="tabela"><table>
+        <thead><tr><th>Navio</th><th>Entrada</th><th class="col-x">Saída</th><th class="col-x">Permanência</th><th class="col-x">Calado</th><th class="col-x">Agência</th><th class="col-x">Situação</th></tr></thead>
+        <tbody>${linhas}</tbody></table></div>` : '<p class="vazio">Nenhuma ocupação registrada.</p>'}</section>`;
+  }).join("");
+  $("#hResumo").textContent = `${total} ocupações desde ${fmt(dt(DADOS.inicio_coleta), true)} (início da coleta). Mais recentes primeiro.`;
+}
+$("#hBusca").addEventListener("input", desenhaHistorico);
+if (location.hash === "#historico") abre("historico");
+let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (!$('#aba-painel').hidden) desenhaGantt(); }, 150); });
 </script>
 </body>
 </html>
