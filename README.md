@@ -19,7 +19,7 @@ Coleta automática, a cada 15 minutos via GitHub Actions, das manobras publicada
 
 Para cada manobra, o coletor lê a tabela de rebocadores designados e guarda:
 - `rebocadores`: nomes na ordem do site (ex.: `SAAM PATAXÓ, SAAM PARECI, ARTHUR`);
-- `rebocadores_detalhe`: JSON com nome, valor entre colchetes (tração), tipo (AZ) e o status das 4 fainas
+- `rebocadores_detalhe`: JSON com nome, valor entre colchetes (bollard pull, em toneladas), tipo (AZ) e o status das 4 fainas
   (ATR, DES, PON, NAV) como `verde` ou `vermelho`, a cor que o site usa. Linhas marcadas em destaque
   pelo site vêm com `destaque: true`.
 
