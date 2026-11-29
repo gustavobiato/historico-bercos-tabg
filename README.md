@@ -138,3 +138,7 @@ No painel, a maré aparece como curva na linha do tempo (linha MARÉ; passe o mo
 
 - **Zoom** na linha do tempo e no gráfico de maré: botões ◀ − + ▶ Restaurar, arrasto horizontal para mover e Ctrl/⌘ + roda do mouse para ampliar. A grade passa de dias para horas conforme o zoom.
 - **Maré** (`#mare` na URL): curva prevista com extremos rotulados, altura hora a hora de qualquer dia e tabela de preamares/baixa-mares dos próximos 7 dias.
+
+## Tempo e mar
+
+A aba **Maré** mostra vento, rajada, chuva, onda, corrente e temperatura (modelo Open-Meteo.com, CC BY 4.0) para Ilha Fiscal e Ilha d'Água, lidos a cada coleta em `data/tempo_atual.csv`. São valores de modelo, não de sensor local.
