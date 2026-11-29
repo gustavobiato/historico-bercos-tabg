@@ -67,7 +67,16 @@ jobs:
             exit 0
           fi
           git commit -m "Coleta $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
-          for i in 1 2 3; do
-            git pull --rebase --quiet && git push && break
+          ok=""
+          for i in 1 2 3 4; do
+            if ! git pull --rebase --quiet; then
+              # conflito em arquivos gerados (ex.: push manual durante a coleta): mantém os dados desta coleta e regenera o painel
+              git diff --name-only --diff-filter=U | xargs -r git checkout --theirs --
+              python gerar_painel.py || true
+              git add -A docs data
+              GIT_EDITOR=true git rebase --continue || { git rebase --abort; sleep 5; continue; }
+            fi
+            if git push; then ok=1; break; fi
             sleep 5
           done
+          if [ -z "$ok" ]; then echo "::error::Não foi possível salvar o histórico no repositório"; exit 1; fi
