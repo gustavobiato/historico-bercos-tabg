@@ -308,20 +308,21 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     </section>
     <section class="panel" id="tempoSec">
       <div class="filtros">
-        <h2 style="margin:0;flex:1">Tempo e mar · agora</h2>
+        <h2 style="margin:0;flex:1;min-width:120px">Tempo e mar</h2>
         <div class="seg" id="tPonto" role="group" aria-label="Ponto"></div>
+        <div class="seg" id="tPer" role="group" aria-label="Janela"><button data-d="2">2 d</button><button data-d="7" aria-pressed="true">7 d</button></div>
       </div>
       <div class="sub" id="tQuando"></div>
       <div class="horas" id="tCards" style="margin-top:8px"></div>
       <div class="zoomrow" id="zoomT" style="margin-top:12px"></div>
-      <h3 style="margin:16px 0 4px;font-size:14px">Vento e rajada (nós) · últimas e próximas 48 h</h3>
+      <h3 style="margin:16px 0 4px;font-size:14px">Vento e rajada (nós) · passado (modelo) e previsão</h3>
       <div id="tVento"></div>
-      <h3 style="margin:16px 0 4px;font-size:14px">Altura de onda (m) · últimas e próximas 48 h</h3>
+      <h3 style="margin:16px 0 4px;font-size:14px">Altura de onda (m) · passado (modelo) e previsão</h3>
       <div id="tOnda"></div>
-      <h3 style="margin:16px 0 4px;font-size:14px">Chuva (mm/h) · últimas e próximas 48 h</h3>
+      <h3 style="margin:16px 0 4px;font-size:14px">Chuva (mm/h) · passado (modelo) e previsão</h3>
       <div id="tChuva"></div>
       <div class="legenda"><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Chuva prevista</span><span><i style="background:var(--series-1)"></i>Chuva modelada (passado)</span><span>Pontilhado horizontal = 20 e 25 nós · o balão mostra também km/h</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
-      <p class="sub" style="white-space:normal;margin:8px 0 0">Valores de modelo (Open-Meteo.com, CC BY 4.0), não de sensor local: rajada e umidade costumam divergir de estações. O histórico começa em 29/11/2026 e cresce a cada coleta.</p>
+      <p class="sub" style="white-space:normal;margin:8px 0 0">Valores de modelo (Open-Meteo.com, CC BY 4.0), não de sensor local: rajada e umidade costumam divergir de estações. Passado = análise horária do modelo (3 dias); previsão de 7 dias, que perde precisão com o prazo. As leituras "agora" são gravadas a cada coleta em data/tempo_atual.csv.</p>
     </section>
     <section class="panel">
       <h2>Sobre estes dados</h2>
@@ -919,7 +920,8 @@ let tPonto = "Ilha d'Água";
 const PTS = [...new Set(TEMPO.map(r => r.ponto))];
 const rosa = g => g === null ? "" : ["N","NE","L","SE","S","SO","O","NO"][Math.round(g / 45) % 8];
 const n1 = v => v === null ? "–" : v.toFixed(1).replace(".", ",");
-const zT = criaZoom(() => [+AGORA - 48 * 36e5, +AGORA + (PREV.length ? 48 : 1) * 36e5], () => desenhaTempo());
+let tPer = 7;                          // janela padrão: 2 ou 7 dias de previsão
+const zT = criaZoom(() => !PREV.length ? [+AGORA - 48 * 36e5, +AGORA + 36e5] : tPer === 2 ? [+AGORA - 24 * 36e5, +AGORA + 48 * 36e5] : [+AGORA - 48 * 36e5, +AGORA + 168 * 36e5], () => desenhaTempo());
 const KN = 1.852;                       // km/h por nó
 function linhasTempo(el, series, unid, ligar, refs = [], emNos = false) {
   const W = el.clientWidth || 600, H = 180, ml = 36, mr = 8, mt = 10, mb = 22;
@@ -987,6 +989,7 @@ function desenhaTempo() {
   const sec = $("#tempoSec");
   if (!TEMPO.length) { sec.hidden = true; return; }
   if (!PTS.includes(tPonto)) tPonto = PTS[0];
+  $("#tPer").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.d === tPer)));
   $("#tPonto").innerHTML = PTS.map(p => `<button data-p="${p}" aria-pressed="${p === tPonto}">${p}</button>`).join("");
   const rs = TEMPO.filter(r => r.ponto === tPonto), u = rs[rs.length - 1];
   const [tp, um, vt, vd, rj, pr, ch, on, per, od, co, tm] = u.v;
@@ -997,18 +1000,21 @@ function desenhaTempo() {
     c("Temp. ar", `${n1(tp)} °C`), c("Umidade", `${um ?? "–"} %`), c("Pressão", `${n1(pr)} hPa`), c("Temp. mar", `${n1(tm)} °C`)].join("");
   if (!$("#zoomT").firstChild) $("#zoomT").innerHTML = BARRA_ZOOM;
   const ser = (i) => rs.filter(r => r.v[i] !== null).map(r => [r.t, r.v[i]]);
-  const pvTodos = PREV.filter(r => r.ponto === tPonto), pv = pvTodos.filter(r => r.t >= +AGORA - 36e5), serP = i => pv.filter(r => r.v[i] !== null).map(r => [r.t, r.v[i]]);
+  const pvTodos = PREV.filter(r => r.ponto === tPonto), pv = pvTodos.filter(r => r.t >= +AGORA - 36e5);
   const A = "var(--series-1)", B = "var(--text-secondary)";
   const nos = a => a.map(p => [p[0], p[1] / KN]);
-  linhasTempo($("#tVento"), [{ nome: "Vento", cor: A, pts: nos(ser(2)) }, { nome: "Rajada", cor: B, pts: nos(ser(4)) },
-    { nome: "Vento (prev.)", cor: A, trac: true, pts: nos(serP(0)) }, { nome: "Rajada (prev.)", cor: B, trac: true, pts: nos(serP(1)) }], "nós", $("#zoomT"),
+  const passado = pvTodos.filter(r => r.t <= +AGORA), futuro = pvTodos.filter(r => r.t >= +AGORA - 36e5);
+  const sP = (arr, i) => arr.filter(r => r.v[i] !== null).map(r => [r.t, r.v[i]]);
+  linhasTempo($("#tVento"), [{ nome: "Vento", cor: A, pts: nos(sP(passado, 0)) }, { nome: "Rajada", cor: B, pts: nos(sP(passado, 1)) },
+    { nome: "Vento (prev.)", cor: A, trac: true, pts: nos(sP(futuro, 0)) }, { nome: "Rajada (prev.)", cor: B, trac: true, pts: nos(sP(futuro, 1)) }], "nós", $("#zoomT"),
     [{ v: 20, rot: "20 nós", cor: "var(--warning-text)" }, { v: 25, rot: "25 nós", cor: "var(--critical)" }], true);
-  linhasTempo($("#tOnda"), [{ nome: "Onda", cor: A, pts: ser(7) }, { nome: "Onda (prev.)", cor: A, trac: true, pts: serP(3) }], "m", document.createElement("div"));
+  linhasTempo($("#tOnda"), [{ nome: "Onda", cor: A, pts: sP(passado, 3) }, { nome: "Onda (prev.)", cor: A, trac: true, pts: sP(futuro, 3) }], "m", document.createElement("div"));
   barrasChuva($("#tChuva"), pvTodos.filter(r => r.v[2] !== null).map(r => ({ t: r.t, mm: r.v[2] })));
   const ch24 = pv.filter(r => r.t < +AGORA + 24 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
-  const ch48 = pv.reduce((a, r) => a + (r.v[2] || 0), 0);
-  if (pv.length) $("#tCards").insertAdjacentHTML("beforeend", c("Chuva próx. 24 h", `${n1(ch24)} mm`) + c("Chuva próx. 48 h", `${n1(ch48)} mm`));
+  const ch7 = pv.reduce((a, r) => a + (r.v[2] || 0), 0), ch48 = pv.filter(r => r.t < +AGORA + 48 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
+  if (pv.length) $("#tCards").insertAdjacentHTML("beforeend", c("Chuva próx. 24 h", `${n1(ch24)} mm`) + c("Chuva próx. 48 h", `${n1(ch48)} mm`) + c("Chuva próx. 7 d", `${n1(ch7)} mm`));
 }
+$("#tPer").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; tPer = +b.dataset.d; zT.v = null; desenhaTempo(); });
 $("#tPonto").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; tPonto = b.dataset.p; desenhaTempo(); });
 $("#mPeriodo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mHoras = +b.dataset.h; zM.v = null; desenhaMare(); });
 $("#mDia").addEventListener("change", desenhaMareTabelas);
