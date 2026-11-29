@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 import ais_validacao
 import coletor
+import estadia
 
 RAIZ = Path(__file__).resolve().parent
 TEMPLATE = RAIZ / "painel" / "template.html"
@@ -59,6 +60,8 @@ def main() -> None:
     ais = ais_validacao.validar(situacao, agora)
     ais_per = ais_validacao.periodos_atuais()
     ais_validacao.gravar(ais, ais_per)
+    est, prog = estadia.calcular(ocupacao, manobras, ais_per)
+    estadia.gravar(est, prog)
     dados = {
         "gerado_em": agora.isoformat(),
         "inicio_coleta": obs[0]["lido_em"] if obs else "",
@@ -74,6 +77,8 @@ def main() -> None:
         "ais": ais,
         "ais_periodos": ais_per[-300:],
         "previsao": prev,
+        "estadias": est,
+        "programacao": prog,
     }
     # "<" escapado como \u003c: impede que "</script>" ou "<!--" vindos dos dados quebrem o HTML
     js = json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")

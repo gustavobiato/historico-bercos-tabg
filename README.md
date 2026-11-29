@@ -156,6 +156,15 @@ A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (mo
 
 Nas abas **Histórico** e **Restrições da barra**, os campos **De / Até** (ou os atalhos 7 d, 30 d, 90 d, 1 ano, Tudo) limitam as ocupações e os eventos AIS ao período: entra tudo que tocou o intervalo. Combina com o filtro de berço e a busca por navio/IMO. **Baixar CSV** exporta os registros exibidos (ocupações ou restrições da barra) (separador `;`, UTF-8 com BOM, pronto para o Excel).
 
+## Estadia e programação
+
+A aba **Estadia** (`#estadia` na URL) usa só dados já coletados (`estadia.py`, saídas em `data/estadias.csv` e `data/programacao.csv`) e respeita o mesmo filtro de berço e de datas, com CSV de cada tabela.
+
+- **Estadia por navio:** permanência (POB de entrada → POB de saída); minutos entre o POB de entrada e a 1ª leitura AIS do navio parado no berço, com a faixa em que a atracação ocorreu; minutos entre o POB de saída e a 1ª leitura AIS fora do berço; e a coerência entre Praticagem e AIS.
+- **Programação × realizado:** POB inicial, POB final, deslocamento (positivo = atrasou na programação), nº de reprogramações, hora em que a manobra saiu da lista da Praticagem e hora da confirmação pelo AIS.
+
+Limites: a fonte não traz a hora real de início da manobra nem de atracação. Por isso não há "atraso da manobra"; os tempos AIS são **limites superiores** (a leitura é irregular) e navios já atracados antes da coleta aparecem como permanência mínima (≥). O AIS só é ligado ao evento quando é do mesmo berço e navio (IMO, ou nome na falta dele) e cai entre 6 h antes e 24 h depois do POB; "AIS incoerente" só sinaliza parado/saindo mais de 60 min antes do POB. Essas janelas são parâmetros de leitura de dados (constantes em `estadia.py`), não critérios de norma.
+
 ## Segurança
 
 - Nenhum segredo fica no repositório: a chave do AISStream vive só no *secret* `AISSTREAM_API_KEY` e é lida por variável de ambiente.

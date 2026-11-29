@@ -143,9 +143,9 @@ details.rebd[open] > summary::after { transform: rotate(180deg); }
 .reb .rl { display: flex; gap: 12px; align-items: center; padding: 6px 4px 0; font-size: 10px; color: var(--text-secondary); }
 .reb .rl span { display: inline-flex; align-items: center; gap: 5px; }
 footer { font-size: 12px; color: var(--text-secondary); text-align: center; padding-bottom: 8px; }
-.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 4px 0 16px; }
+.abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); margin: 4px 0 16px; }
 .abas button { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 14px; font-weight: 600;
-  padding: 10px 14px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  padding: 10px 14px; cursor: pointer; white-space: nowrap; flex: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
 .abas button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--series-1); }
 .abas button:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
 .hist-cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
@@ -160,8 +160,8 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
 #bLeitura { min-height: 18px; }
 #aba-barra { display: grid; gap: 16px; min-width: 0; }
 #aba-barra[hidden] { display: none; }
-#hBerco { flex-wrap: wrap; max-width: 100%; }
-#hBerco button { white-space: nowrap; padding: 6px 10px; }
+#hBerco, #eBerco { flex-wrap: wrap; max-width: 100%; }
+#hBerco button, #eBerco button { white-space: nowrap; padding: 6px 10px; }
 #hBusca { min-width: 0; flex: 1 1 180px; }
 </style>
 </head>
@@ -178,6 +178,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
   <nav class="abas" role="tablist" aria-label="Seções">
     <button role="tab" id="tab-painel" aria-controls="aba-painel" aria-selected="true" data-aba="painel">Painel</button>
     <button role="tab" id="tab-hist" aria-controls="aba-hist" aria-selected="false" data-aba="historico">Histórico por berço</button>
+    <button role="tab" id="tab-est" aria-controls="aba-est" aria-selected="false" data-aba="estadia">Estadia</button>
     <button role="tab" id="tab-barra" aria-controls="aba-barra" aria-selected="false" data-aba="barra">Restrições da barra</button>
     <button role="tab" id="tab-mare" aria-controls="aba-mare" aria-selected="false" data-aba="mare">Forecast</button>
   </nav>
@@ -259,6 +260,42 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       <div class="tabela"><table>
         <thead><tr><th>Berço</th><th>Navio</th><th>Visto parado</th><th>Saída</th></tr></thead>
         <tbody id="hAisTbody"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div id="aba-est" role="tabpanel" aria-labelledby="tab-est" hidden>
+    <section class="panel">
+      <div class="filtros">
+        <h2 style="margin:0;flex:1">Estadia e programação</h2>
+        <div class="seg" id="eBerco" role="group" aria-label="Berço"></div>
+      </div>
+      <div class="filtros periodo">
+        <label>De <input type="date" id="eDe" aria-label="Data inicial"></label>
+        <label>Até <input type="date" id="eAte" aria-label="Data final"></label>
+        <div class="seg" id="ePreset" role="group" aria-label="Atalhos de período">
+          <button data-d="7">7 d</button><button data-d="30">30 d</button><button data-d="90">90 d</button><button data-d="365">1 ano</button><button data-d="0" aria-pressed="true">Tudo</button>
+        </div>
+        <button type="button" class="btn" id="eCsv" title="Baixa as estadias exibidas">CSV estadias</button>
+        <button type="button" class="btn" id="pCsv" title="Baixa a programação exibida">CSV programação</button>
+      </div>
+      <div class="sub" id="eResumo"></div>
+      <div class="kpis" id="eKpis" style="margin-top:12px"></div>
+    </section>
+    <section class="panel">
+      <h2>Estadia por navio</h2>
+      <p class="sub" style="white-space:normal;margin:0 0 8px">Permanência e manobras de entrada e saída. “Entrada → AIS parado” e “saída → AIS fora” são os minutos entre o POB da Praticagem e a primeira leitura do AIS parado no berço (ou fora dele). Como o AIS é lido a intervalos irregulares, são <b>limites superiores</b> do tempo real; a faixa mostra a janela em que a atracação ocorreu, quando há leitura anterior.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Navio</th><th>Entrada (POB)</th><th class="col-x">Saída (POB)</th><th class="col-x">Permanência</th><th class="col-x">Entrada → AIS parado</th><th class="col-x">Saída → AIS fora</th><th class="col-x">AIS</th></tr></thead>
+        <tbody id="eTbody"></tbody>
+      </table></div>
+    </section>
+    <section class="panel">
+      <h2>Programação × realizado</h2>
+      <p class="sub" style="white-space:normal;margin:0 0 8px">Deslocamento = POB final − POB inicial (positivo = atrasou na programação). A fonte não traz a hora real de início da manobra, então não se calcula “atraso da manobra”; mostram-se a saída da lista da Praticagem (conclusão registrada, leitura a cada ~15 min) e a confirmação pelo AIS, ambas em minutos após o POB final.</p>
+      <div class="tabela"><table>
+        <thead><tr><th>Navio</th><th>Manobra</th><th class="col-x">POB inicial</th><th class="col-x">POB final</th><th class="col-x">Deslocamento</th><th class="col-x">Saiu da lista</th><th class="col-x">AIS</th></tr></thead>
+        <tbody id="pTbody"></tbody>
       </table></div>
     </section>
   </div>
@@ -821,13 +858,13 @@ $("#restricoes").innerHTML = BARRA.length ? BARRA.slice().reverse().slice(0, 40)
 desenhaGantt(); desenhaKpis(); desenhaTabela();
 
 // ---- Abas e histórico completo por berço
-const ABAS = { painel: "#aba-painel", historico: "#aba-hist", barra: "#aba-barra", mare: "#aba-mare" };
+const ABAS = { painel: "#aba-painel", historico: "#aba-hist", estadia: "#aba-est", barra: "#aba-barra", mare: "#aba-mare" };
 function abre(aba) {
   if (!Object.hasOwn(ABAS, aba)) aba = "painel";
   Object.entries(ABAS).forEach(([k, sel]) => { $(sel).hidden = k !== aba; });
   document.querySelectorAll(".abas button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.aba === aba)));
   escondeTip(true);
-  if (aba === "historico") desenhaHistorico(); else if (aba === "barra") desenhaBarra(); else if (aba === "mare") desenhaMare(); else desenhaGantt();
+  if (aba === "historico") desenhaHistorico(); else if (aba === "estadia") desenhaEstadia(); else if (aba === "barra") desenhaBarra(); else if (aba === "mare") desenhaMare(); else desenhaGantt();
   history.replaceState(null, "", aba === "painel" ? location.pathname + location.search : "#" + aba);
 }
 document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => abre(b.dataset.aba)));
@@ -916,6 +953,78 @@ $("#hCsv").addEventListener("click", () => {
 });
 $("#hBusca").addEventListener("input", desenhaHistorico);
 
+
+// ---- Aba Estadia (indicadores calculados em estadia.py; aqui só filtro e apresentação)
+let eFiltro = "", ePresetAtual = "0", eVisiveis = [], pVisiveis = [];
+const minTxt = v => { if (v === "" || v == null) return "–"; const m = +v, a = Math.abs(m), s = m < 0 ? "−" : "";
+  return a >= 120 ? `${s}${(a / 60).toFixed(1).replace(".", ",")} h` : `${s}${a} min`; };
+const mediana = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y), i = b.length >> 1; return b.length % 2 ? b[i] : (b[i - 1] + b[i]) / 2; };
+function desenhaEstadia() {
+  $("#eBerco").innerHTML = ["", ...DADOS.bercos].map(b => `<button data-b="${esc(b)}" aria-pressed="${b === eFiltro}">${b || "Todos"}</button>`).join("");
+  $("#eBerco").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { eFiltro = x.dataset.b; desenhaEstadia(); }));
+  const per = [dia0($("#eDe").value), dia0($("#eAte").value) === null ? null : dia0($("#eAte").value) + 864e5];
+  eVisiveis = (DADOS.estadias || []).filter(e => (!eFiltro || e.berco === eFiltro)
+    && toca(dt(e.entrada_pob), dt(e.saida_pob) || (dt(e.entrada_pob) && dt(e.entrada_pob) <= AGORA ? AGORA : null), per));
+  pVisiveis = (DADOS.programacao || []).filter(p => (!eFiltro || p.berco === eFiltro) && toca(dt(p.pob_final), dt(p.pob_final), per));
+  const compl = eVisiveis.filter(e => e.tempo_tipo === "completo" && e.horas_atracado).map(e => +e.horas_atracado);
+  const ent = eVisiveis.map(e => e.manobra_entrada_min).filter(v => v !== "").map(Number);
+  const reprog = pVisiveis.filter(p => +p.n_reprogramacoes > 0);
+  const comAis = eVisiveis.filter(e => e.status_ais !== "sem AIS");
+  const incons = eVisiveis.filter(e => e.status_ais !== "sem AIS" && e.status_ais !== "coerente");
+  const kpi = (v, l) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $("#eKpis").innerHTML = kpi(compl.length ? durTxt(compl.reduce((a, b) => a + b, 0) / compl.length) : "–", `Permanência média (${compl.length} estadia${compl.length === 1 ? "" : "s"} completa${compl.length === 1 ? "" : "s"})`)
+    + kpi(ent.length ? minTxt(Math.round(mediana(ent))) : "–", `Mediana POB de entrada → AIS parado (${ent.length})`)
+    + kpi(`${reprog.length}/${pVisiveis.length}`, "Manobras reprogramadas")
+    + kpi(comAis.length ? `${comAis.length - incons.length}/${comAis.length}` : "–", "Estadias com AIS coerente");
+  $("#eTbody").innerHTML = eVisiveis.length ? eVisiveis.map(e => {
+    const ent = dt(e.entrada_pob), sai = dt(e.saida_pob);
+    const antes = (e.tempo_tipo || "").includes("entrada antes da coleta");   // "entrada" = início da coleta, não a atracação
+    const perm0 = e.horas_atracado ? durTxt(+e.horas_atracado) : (ent && !sai && ent <= AGORA ? durTxt((AGORA - ent) / 36e5) : "–");
+    const perm = antes && perm0 !== "–" ? "≥ " + perm0 : perm0;
+    const entTxt = antes ? (ent ? "antes de " + fmt(ent, true) : "antes da coleta") : (ent ? fmt(ent, true) : "–");
+    const ais = e.status_ais === "coerente" ? '<span class="chip ok">coerente</span>' : e.status_ais === "sem AIS" ? '<span class="chip neutro">sem AIS</span>' : `<span class="chip crit">${esc(e.status_ais)}</span>`;
+    const faixa = e.faixa_entrada_min !== "" ? `<div class="sub">atracou entre ${fmt(dt(e.ais_antes_visto_em)).slice(-5)} e ${fmt(dt(e.ais_atracou_em)).slice(-5)}</div>` : "";
+    return `<tr><td><b>${esc(e.navio)}</b><div class="sub">${esc(e.berco)}${e.imo ? " · IMO " + esc(e.imo) : ""}</div>
+      <div class="mob">Entrada ${entTxt} · saída ${sai ? fmt(sai, true) : "–"}<br>Permanência ${perm}<br>Entrada → AIS parado: ${minTxt(e.manobra_entrada_min)} · saída → AIS fora: ${minTxt(e.manobra_saida_min)}<br>${ais}</div></td>
+      <td class="num">${entTxt}</td>
+      <td class="num col-x">${sai ? fmt(sai, true) : "–"}</td>
+      <td class="col-x num">${perm}${e.tempo_tipo && e.tempo_tipo !== "completo" ? `<div class="sub">${esc(e.tempo_tipo)}</div>` : ""}</td>
+      <td class="col-x num">${minTxt(e.manobra_entrada_min)}${faixa}</td>
+      <td class="col-x num">${minTxt(e.manobra_saida_min)}</td>
+      <td class="col-x">${ais}</td></tr>`; }).join("")
+    : '<tr><td colspan="7" class="vazio">Nenhuma estadia no período.</td></tr>';
+  $("#pTbody").innerHTML = pVisiveis.length ? pVisiveis.map(p => {
+    const desl = p.deslocamento_min === "" ? "–" : (+p.deslocamento_min === 0 ? "sem alteração" : (+p.deslocamento_min > 0 ? "+" : "") + minTxt(p.deslocamento_min));
+    const rep = +p.n_reprogramacoes ? ` · ${p.n_reprogramacoes} reprogramaç${+p.n_reprogramacoes === 1 ? "ão" : "ões"}` : "";
+    const lista = p.lista_apos_pob_min === "" ? "–" : `${fmt(dt(p.saiu_da_lista_em)).slice(-5)} (${minTxt(p.lista_apos_pob_min)} após o POB)`;
+    const ais = p.ais_evento_em ? `${fmt(dt(p.ais_evento_em)).slice(-5)} (${minTxt(p.ais_apos_pob_min)} após o POB)` : "sem AIS";
+    return `<tr><td><b>${esc(p.navio)}</b><div class="sub">${esc(p.berco)} · ${p.movimento === "E" ? "entrada" : "saída"}</div>${chipSituacao(p.situacao)}
+      <div class="mob">POB ${fmt(dt(p.pob_final), true)} · ${desl}${rep}<br>Lista: ${lista}<br>AIS: ${ais}</div></td>
+      <td>${p.movimento === "E" ? "entrada" : "saída"}</td>
+      <td class="col-x num">${fmt(dt(p.pob_inicial), true)}</td>
+      <td class="col-x num">${fmt(dt(p.pob_final), true)}</td>
+      <td class="col-x num">${desl}${rep}</td>
+      <td class="col-x num">${lista}</td>
+      <td class="col-x num">${ais}</td></tr>`; }).join("")
+    : '<tr><td colspan="7" class="vazio">Nenhuma manobra no período.</td></tr>';
+  const [de, at] = per;
+  $("#eResumo").textContent = `${eVisiveis.length} estadia(s) e ${pVisiveis.length} manobra(s)` + (de === null && at === null ? ` desde ${fmt(dt(DADOS.inicio_coleta), true)} (início da coleta).` : ` entre ${$("#eDe").value ? fmt(new Date(de), true).slice(0, 10) : "o início"} e ${$("#eAte").value ? fmt(new Date(at - 864e5), true).slice(0, 10) : "hoje"}.`);
+  $("#ePreset").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.d === ePresetAtual)));
+}
+$("#ePreset").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  ePresetAtual = b.dataset.d; const n = +b.dataset.d;
+  $("#eDe").value = n ? diaStr(new Date(+AGORA - (n - 1) * 864e5)) : ""; $("#eAte").value = n ? diaStr(AGORA) : "";
+  desenhaEstadia(); });
+["eDe", "eAte"].forEach(id => $("#" + id).addEventListener("change", () => { ePresetAtual = ""; desenhaEstadia(); }));
+function baixaCsv(cab, linhas, nome) {
+  const blob = new Blob(["\ufeff" + cab.join(";") + "\n" + linhas.map(l => l.map(qcsv).join(";")).join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `${nome}_${$("#eDe").value || "inicio"}_${$("#eAte").value || diaStr(AGORA)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+}
+$("#eCsv").addEventListener("click", () => baixaCsv(["berco", "navio", "imo", "entrada_pob", "saida_pob", "horas_atracado", "tempo_tipo", "ais_atracou_em", "ais_antes_visto_em", "manobra_entrada_min", "faixa_entrada_min", "ais_saiu_em", "manobra_saida_min", "status_ais"],
+  eVisiveis.map(e => ["berco", "navio", "imo", "entrada_pob", "saida_pob", "horas_atracado", "tempo_tipo", "ais_atracou_em", "ais_antes_visto_em", "manobra_entrada_min", "faixa_entrada_min", "ais_saiu_em", "manobra_saida_min", "status_ais"].map(c => e[c])), "estadias"));
+$("#pCsv").addEventListener("click", () => baixaCsv(["id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final", "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min", "ais_evento_em", "ais_apos_pob_min"],
+  pVisiveis.map(p => ["id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final", "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min", "ais_evento_em", "ais_apos_pob_min"].map(c => p[c])), "programacao"));
 
 // ---- Aba Maré
 let mHoras = 36;
