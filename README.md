@@ -147,3 +147,7 @@ A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (mo
 ## Validação pelo AIS
 
 `ais_validacao.py` cruza a situação dos berços com as posições AIS (`data/ais_posicoes.csv`) usando as geofences de `data/bercos_geofence.csv`. Navio parado (sog < 0,5 nó) dentro do raio conta como atracado no berço mais próximo. Cada cartão do painel mostra **AIS confirma**, **AIS diverge** (outro navio, ou berço livre com navio parado), **AIS sem sinal** (sem leitura nas últimas 6 h; a cobertura AIS é limitada) ou **AIS: livre**. O resultado fica em `data/ais_validacao.csv`. Berços sem geofence não são validados.
+
+### Eventos e calado pelo AIS
+
+`data/ais_periodos.csv` guarda, por berço, a primeira e a última leitura do navio parado, a última leitura fora do berço antes de parar e a primeira leitura depois que saiu (limites do que o AIS enxergou, não a hora exata). Se o AIS viu o navio sair mas a praticagem ainda o mantém no berço, o cartão mostra **AIS: saída detectada**. O cartão também mostra o **calado declarado no AIS** ao lado do calado da praticagem e destaca diferenças de 0,5 m ou mais. A aba Histórico traz a tabela "Eventos observados pelo AIS".

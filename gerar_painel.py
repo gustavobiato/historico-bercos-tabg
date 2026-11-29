@@ -57,7 +57,8 @@ def main() -> None:
                 for r in coletor.ler_csv(arq_p)]
     # Validação pelo AIS (geofences definidas em data/bercos_geofence.csv)
     ais = ais_validacao.validar(situacao, agora)
-    ais_validacao.gravar(ais)
+    ais_per = ais_validacao.periodos_atuais()
+    ais_validacao.gravar(ais, ais_per)
     dados = {
         "gerado_em": agora.isoformat(),
         "inicio_coleta": obs[0]["lido_em"] if obs else "",
@@ -71,6 +72,7 @@ def main() -> None:
         "mare": mare,
         "tempo": tempo,
         "ais": ais,
+        "ais_periodos": ais_per[-300:],
         "previsao": prev,
     }
     js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
