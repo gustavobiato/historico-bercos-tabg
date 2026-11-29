@@ -36,6 +36,12 @@ jobs:
           LEITURAS_AUSENTE: "2"
         run: python coletor.py
 
+      - name: Coletar posições AIS (piloto, opcional)
+        continue-on-error: true
+        env:
+          AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
+        run: python ais_coletor.py
+
       - name: Gerar painel HTML
         run: python gerar_painel.py
 
