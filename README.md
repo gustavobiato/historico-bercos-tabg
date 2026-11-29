@@ -151,3 +151,7 @@ A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (mo
 ### Eventos e calado pelo AIS
 
 `data/ais_periodos.csv` guarda, por berço, a primeira e a última leitura do navio parado, a última leitura fora do berço antes de parar e a primeira leitura depois que saiu (limites do que o AIS enxergou, não a hora exata). Se o AIS viu o navio sair mas a praticagem ainda o mantém no berço, o cartão mostra **AIS: saída detectada**. O cartão também mostra o **calado declarado no AIS** ao lado do calado da praticagem e destaca diferenças de 0,5 m ou mais. A aba Histórico traz a tabela "Eventos observados pelo AIS".
+
+### Filtro por datas e exportação
+
+Na aba **Histórico**, os campos **De / Até** (ou os atalhos 7 d, 30 d, 90 d, 1 ano, Tudo) limitam as ocupações e os eventos AIS ao período: entra tudo que tocou o intervalo. Combina com o filtro de berço e a busca por navio/IMO. **Baixar CSV** exporta as ocupações exibidas (separador `;`, UTF-8 com BOM, pronto para o Excel).
