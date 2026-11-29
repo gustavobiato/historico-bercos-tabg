@@ -32,7 +32,7 @@ def pagina(*linhas_gb, linhas_sep=()):
 
 @pytest.fixture(autouse=True)
 def arquivos(tmp_path, monkeypatch):
-    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO", "BARRA"):
+    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO", "BARRA", "AMOSTRA_RB"):
         orig = getattr(coletor, f"ARQ_{nome}")
         monkeypatch.setattr(coletor, f"ARQ_{nome}", tmp_path / orig.name)
     return tmp_path
@@ -268,3 +268,39 @@ def test_aparecer_rebocadores_nao_gera_alteracao(arquivos):
     ler("28/11 11:00", l.replace("<td>2</td><td>SAAM</td>", f"<td>{rb}</td><td>SAAM</td>"))
     tipos = [a["campo"] for a in csv(arquivos, "alteracoes.csv")]
     assert "rb" not in tipos
+
+
+TUGS = ("<table><tr><td>REBOCADOR</td><td>FAINAS 1 ATR 2 DES 3 PON 4 NAV</td></tr>"
+        "<tr><td>SAAM PATAXÓ [52,81] (AZ) ⚪ ⚪ ⚪ ⚪</td></tr>"
+        "<tr><td>ARTHUR [70,68] (AZ) 🟢 ⚪ ⚪ ⚪</td></tr></table>")
+
+
+def test_rebocadores_estruturados():
+    cel = coletor.BeautifulSoup(f"<td>{TUGS}</td>", "html.parser").td
+    t = coletor.extrair_rebocadores(cel)
+    assert [x["nome"] for x in t] == ["SAAM PATAXÓ", "ARTHUR"]
+    assert t[0]["tracao"] == "52,81" and t[0]["tipo"] == "AZ"
+    assert t[1]["fainas"] == ["🟢", "⚪", "⚪", "⚪"]
+    assert coletor.extrair_rebocadores(
+        coletor.BeautifulSoup("<td></td>", "html.parser").td) == []
+
+
+def test_rebocadores_na_manobra_e_alteracoes(arquivos):
+    l = linha("28/11 22:00", "NORDIC RIO", "E", "FUND", "PP-1", rb="")
+    ler("28/11 10:00", l)                                          # ainda sem rebocadores
+    com = l.replace("<td></td><td>SAAM</td>", f"<td>{TUGS}</td><td>SAAM</td>")
+    man = ler("28/11 11:00", com)
+    m = por_navio(man, "NORDIC RIO", "E")
+    assert m["rebocadores"] == "SAAM PATAXÓ, ARTHUR" and m["rb"] == ""
+    import json
+    assert json.loads(m["rebocadores_detalhe"])[0]["nome"] == "SAAM PATAXÓ"
+    alt = [a for a in csv(arquivos, "alteracoes.csv") if a["campo"] == "rebocadores"]
+    assert len(alt) == 1 and alt[0]["tipo"] == "rebocadores designados"
+    # Só o status das fainas mudou (bolinha acendeu): não vira alteração
+    ler("28/11 11:15", com.replace("ARTHUR [70,68] (AZ) 🟢 ⚪", "ARTHUR [70,68] (AZ) 🟢 🟢"))
+    alt = [a for a in csv(arquivos, "alteracoes.csv") if a["campo"] == "rebocadores"]
+    assert len(alt) == 1
+    # Troca de rebocador: vira alteração
+    ler("28/11 11:30", com.replace("ARTHUR", "SAAM CHILE"))
+    alt = [a for a in csv(arquivos, "alteracoes.csv") if a["campo"] == "rebocadores"]
+    assert len(alt) == 2 and "SAAM CHILE" in alt[1]["valor_novo"]

@@ -25,6 +25,7 @@ termina com erro para o GitHub Actions avisar por e-mail.
 from __future__ import annotations
 
 import csv
+import json
 import os
 import re
 import sys
@@ -79,6 +80,7 @@ ARQ_ALTERACOES = DIR_DADOS / "alteracoes.csv"
 ARQ_OCUPACAO = DIR_DADOS / "ocupacao_bercos.csv"
 ARQ_SITUACAO = DIR_DADOS / "situacao_bercos.csv"
 ARQ_BARRA = DIR_DADOS / "restricoes_barra.csv"
+ARQ_AMOSTRA_RB = DIR_DADOS / "amostra_celula_rb.html"
 
 USER_AGENT = ("Mozilla/5.0 (compatible; historico-bercos-tabg/1.0; "
               "coleta a cada 15 min para registro histórico)")
@@ -94,7 +96,8 @@ MAPA_COLUNAS = {
 CAMPOS_OBS = ["lido_em", "area", "status_area", "pob", "pob_iso", "navio",
               "imo", "mmsi", "movimento", "de", "bd_de", "canal", "para",
               "bd_para", "berco_saida", "berco_entrada", "cal", "loa", "boca",
-              "dwt", "gt", "ctb", "rb", "emp_rb", "agencia"]
+              "dwt", "gt", "ctb", "rb", "emp_rb", "agencia", "rebocadores",
+              "rebocadores_detalhe"]
 
 CAMPOS_MANOBRAS = ["id", "situacao", "motivo", "situacao_lista", "navio",
                    "imo", "mmsi", "movimento", "de", "para", "berco_saida",
@@ -102,7 +105,8 @@ CAMPOS_MANOBRAS = ["id", "situacao", "motivo", "situacao_lista", "navio",
                    "n_reprogramacoes", "primeira_leitura", "ultima_leitura",
                    "n_leituras", "leituras_ausente", "saiu_da_lista_em",
                    "substituida_por", "substitui", "cal", "loa", "boca",
-                   "dwt", "gt", "rb", "emp_rb", "agencia"]
+                   "dwt", "gt", "rb", "emp_rb", "agencia", "rebocadores",
+                   "rebocadores_detalhe"]
 
 CAMPOS_ALTERACOES = ["lido_em", "id", "navio", "movimento", "tipo", "campo",
                      "valor_anterior", "valor_novo"]
@@ -120,7 +124,7 @@ CAMPOS_SITUACAO = ["atualizado_em", "berco", "status", "navio", "desde",
                    "proxima_entrada_pob"]
 
 CAMPOS_MONITORADOS = ["pob_final", "navio", "de", "para", "cal", "rb",
-                      "emp_rb", "agencia"]
+                      "emp_rb", "agencia", "rebocadores"]
 
 RE_POB = re.compile(r"^\s*(\d{2})/(\d{2})\s+(\d{2}):(\d{2})")
 RE_IMO = re.compile(r"IMO\D{0,5}(\d{7})")
@@ -223,6 +227,32 @@ def texto_celula(cel) -> str:
     return re.split(r"\s*REBOCADOR\s+FAINAS\b", texto, maxsplit=1)[0].strip()
 
 
+RE_CAB_REB = re.compile(r"^\s*REBOCADOR\s+FAINAS(?:\s+\d\s+[A-ZÇÃ]{2,4})*\s*", re.I)
+RE_REB = re.compile(r"(?P<nome>[^\[\]()]+?)\s*\[(?P<tracao>\d+(?:[.,]\d+)?)\]\s*"
+                    r"(?:\((?P<tipo>[^)]*)\))?\s*(?P<status>(?:[^\w\s\[\]()][\ufe0f\u200d]*\s*)*)")
+RE_SIMBOLO = re.compile(r"[^\w\s\[\]()][\ufe0f\u200d]*")
+FAINAS = ["ATR", "DES", "PON", "NAV"]
+
+
+def extrair_rebocadores(cel) -> list[dict]:
+    """Lista os rebocadores designados na célula RB.
+
+    Formato do site: 'REBOCADOR FAINAS 1 ATR 2 DES 3 PON 4 NAV
+    SAAM PATAXÓ [52,81] (AZ) ⚪ ⚪ ⚪ ⚪ ARTHUR [70,68] (AZ) ⚪ ⚪ ⚪ ⚪ ...'
+    -> nome, valor entre colchetes, tipo entre parênteses e um símbolo por faina.
+    """
+    texto = RE_CAB_REB.sub("", limpa(cel.get_text(" ")))
+    saida = []
+    for m in RE_REB.finditer(texto):
+        nome = limpa(m.group("nome"))
+        if not nome:
+            continue
+        saida.append(dict(nome=nome, tracao=m.group("tracao"),
+                          tipo=limpa(m.group("tipo") or ""),
+                          fainas=RE_SIMBOLO.findall(m.group("status") or "")))
+    return saida
+
+
 def nomes_cabecalho(cels) -> list[str]:
     nomes, anterior = [], ""
     for c in cels:
@@ -294,6 +324,12 @@ def extrair_manobras(html: str, lido_em: datetime) -> tuple[list[dict], int]:
         for nome, cel in zip(cabecalho, cels):
             if col := MAPA_COLUNAS.get(nome):
                 reg[col] = texto_celula(cel)
+                if col == "rb" and cel.find("table"):
+                    tugs = extrair_rebocadores(cel)
+                    reg["rebocadores"] = ", ".join(t["nome"] for t in tugs)
+                    reg["rebocadores_detalhe"] = (
+                        json.dumps(tugs, ensure_ascii=False) if tugs else "")
+                    AMOSTRAS_RB.append(str(cel))
         completo = texto_com_atributos(tr)
         reg["navio"] = nome_navio(reg["navio"])
         if m := RE_IMO.search(completo):
@@ -307,7 +343,7 @@ def extrair_manobras(html: str, lido_em: datetime) -> tuple[list[dict], int]:
             continue
 
         # Registro das células brutas no log da execução (diagnóstico de layout)
-        print("CELULAS:", " | ".join(f"{n}={limpa(c.get_text(' '))[:40]}"
+        print("CELULAS:", " | ".join(f"{n}={texto_celula(c)[:40]}"
                                      for n, c in zip(cabecalho, cels)))
         pob = pob_para_datetime(reg["pob"], lido_em)
         reg.update(lido_em=lido_em.isoformat(), area=area or "",
@@ -453,6 +489,8 @@ def aplicar(alvo: dict, o: dict, registra, vistos: set) -> None:
                     else "reprogramação (antecipada)")
         elif c == "navio":
             tipo = "correção do nome do navio"
+        elif c == "rebocadores":
+            tipo = "rebocadores designados"
         elif c in ("de", "para"):
             continue                       # já registrado como troca de berço
         else:
@@ -460,7 +498,7 @@ def aplicar(alvo: dict, o: dict, registra, vistos: set) -> None:
         registra(alvo, tipo, c, antes, depois)
     for c in ("navio", "imo", "mmsi", "movimento", "de", "para", "berco_saida",
               "berco_entrada", "cal", "loa", "boca", "dwt", "gt", "rb",
-              "emp_rb", "agencia"):
+              "emp_rb", "agencia", "rebocadores", "rebocadores_detalhe"):
         if o.get(c) or c in ("berco_saida", "berco_entrada"):
             alvo[c] = o.get(c, "")
     if o["pob_iso"]:
@@ -655,6 +693,16 @@ def atualizar_restricoes(areas: list[dict], lido_em: datetime) -> list[dict]:
     return periodos
 
 
+AMOSTRAS_RB: list[str] = []
+
+
+def salvar_amostra_rb() -> None:
+    """Guarda o HTML de uma célula RB real, para validar o leitor de rebocadores."""
+    if AMOSTRAS_RB:
+        ARQ_AMOSTRA_RB.parent.mkdir(parents=True, exist_ok=True)
+        ARQ_AMOSTRA_RB.write_text(AMOSTRAS_RB[0], encoding="utf-8")
+
+
 def salvar_debug(html: str, motivo: str) -> None:
     DIR_DEBUG.mkdir(exist_ok=True)
     (DIR_DEBUG / "ultima_pagina.html").write_text(html, encoding="utf-8")
@@ -675,6 +723,7 @@ def main() -> int:
         print("ERRO: layout não reconhecido. HTML salvo em debug/.", file=sys.stderr)
         return 1
 
+    salvar_amostra_rb()
     atualizar_restricoes(extrair_status_areas(html), lido_em)
     acrescentar_observacoes(obs)
     manobras = consolidar(obs, lido_em)
