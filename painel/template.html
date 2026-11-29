@@ -315,7 +315,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       <div id="tVento"></div>
       <h3 style="margin:16px 0 4px;font-size:14px">Altura de onda (m) · últimas e próximas 48 h</h3>
       <div id="tOnda"></div>
-      <div class="legenda"><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
+      <div class="legenda"><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span>Pontilhado horizontal = 20 e 25 nós (1 nó = 1,852 km/h)</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
       <p class="sub" style="white-space:normal;margin:8px 0 0">Valores de modelo (Open-Meteo.com, CC BY 4.0), não de sensor local: rajada e umidade costumam divergir de estações. O histórico começa em 29/11/2026 e cresce a cada coleta.</p>
     </section>
     <section class="panel">
@@ -869,18 +869,20 @@ const PTS = [...new Set(TEMPO.map(r => r.ponto))];
 const rosa = g => g === null ? "" : ["N","NE","L","SE","S","SO","O","NO"][Math.round(g / 45) % 8];
 const n1 = v => v === null ? "–" : v.toFixed(1).replace(".", ",");
 const zT = criaZoom(() => [+AGORA - 48 * 36e5, +AGORA + (PREV.length ? 48 : 1) * 36e5], () => desenhaTempo());
-function linhasTempo(el, series, unid, ligar) {
+const KN = 1.852;                       // km/h por nó
+function linhasTempo(el, series, unid, ligar, refs = [], emNos = false) {
   const W = el.clientWidth || 600, H = 180, ml = 36, mr = 8, mt = 10, mb = 22;
   const [j0, j1] = zT.janela(), ini = new Date(j0), fim = new Date(j1);
   if (!series.some(s => s.pts.length > 1)) { el.innerHTML = '<p class="vazio">Aguardando mais coletas.</p>'; return; }
   const vis = series.flatMap(s => s.pts.filter(p => p[0] >= j0 && p[0] <= j1).map(p => p[1])), M = Math.max(0, ...vis);
-  const mx = M < 4 ? Math.ceil(M * 1.1 * 4) / 4 || 1 : Math.ceil(M * 1.1 / 4) * 4;
+  const Mr = Math.max(M, ...refs.map(r => r.v * 1.12)), mx = Mr < 4 ? Math.ceil(Mr * 1.1 * 4) / 4 || 1 : Math.ceil(Mr * 1.1 / 4) * 4;
   const x = d => ml + (d - ini) / (fim - ini) * (W - ml - mr), y = v => mt + (1 - v / mx) * (H - mt - mb);
   const cid = "ct" + unid.replace(/\W/g, "");
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Série de ${unid}"><defs><clipPath id="${cid}"><rect x="${ml}" y="0" width="${W - ml - mr}" height="${H}"/></clipPath></defs>`;
   svg += gradeTempo(ini, fim, x, W - ml - mr, mt - 4, H - mb, H - 6);
   for (let i = 0; i <= 4; i++) { const v = mx * i / 4;
     svg += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${ml - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="var(--text-secondary)">${v.toFixed(mx < 5 ? 1 : 0).replace(".", ",")}</text>`; }
+  refs.forEach(r => { svg += `<line x1="${ml}" x2="${W - mr}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.cor}" stroke-width="1.5" stroke-dasharray="2 3"/><text x="${W - mr - 2}" y="${y(r.v) - 4}" font-size="11" font-weight="600" text-anchor="end" fill="${r.cor}">${r.rot}</text>`; });
   svg += `<g clip-path="url(#${cid})">`;
   const xa = x(+AGORA); if (xa >= ml && xa <= W - mr) svg += `<line x1="${xa}" x2="${xa}" y1="${mt}" y2="${H - mb}" stroke="var(--critical)" stroke-width="2"/>`;
   series.forEach(s => { if (s.pts.length < 2) return;
@@ -890,7 +892,7 @@ function linhasTempo(el, series, unid, ligar) {
   const msAt = ev => { const bb = el.getBoundingClientRect(), xx = (ev.clientX - bb.left) * (W / bb.width); return +ini + (xx - ml) / (W - ml - mr) * (fim - ini); };
   const html = ev => { const t = msAt(ev);
     const l = series.map(s => { if (!s.pts.length) return ""; const p = s.pts.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a);
-      return Math.abs(p[0] - t) > 3 * 36e5 ? "" : `${s.nome}: <b>${n1(p[1])} ${unid}</b>`; }).filter(Boolean).join("<br>");
+      return Math.abs(p[0] - t) > 3 * 36e5 ? "" : `${s.nome}: <b>${n1(p[1])} ${unid}</b>${emNos ? ` (${n1(p[1] / KN)} nós)` : ""}`; }).filter(Boolean).join("<br>");
     return `<b>${fmt(new Date(t))}</b>${l}`; };
   const hit = el.querySelector(".hitt");
   hit.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) mostraTip(e, html(e), false); });
@@ -915,7 +917,8 @@ function desenhaTempo() {
   const pv = PREV.filter(r => r.ponto === tPonto), serP = i => pv.filter(r => r.v[i] !== null).map(r => [r.t, r.v[i]]);
   const A = "var(--series-1)", B = "var(--text-secondary)";
   linhasTempo($("#tVento"), [{ nome: "Vento", cor: A, pts: ser(2) }, { nome: "Rajada", cor: B, pts: ser(4) },
-    { nome: "Vento (prev.)", cor: A, trac: true, pts: serP(0) }, { nome: "Rajada (prev.)", cor: B, trac: true, pts: serP(1) }], "km/h", $("#zoomT"));
+    { nome: "Vento (prev.)", cor: A, trac: true, pts: serP(0) }, { nome: "Rajada (prev.)", cor: B, trac: true, pts: serP(1) }], "km/h", $("#zoomT"),
+    [{ v: 20 * KN, rot: "20 nós", cor: "var(--warning-text)" }, { v: 25 * KN, rot: "25 nós", cor: "var(--critical)" }], true);
   linhasTempo($("#tOnda"), [{ nome: "Onda", cor: A, pts: ser(7) }, { nome: "Onda (prev.)", cor: A, trac: true, pts: serP(3) }], "m", document.createElement("div"));
   const ch24 = pv.filter(r => r.t < +AGORA + 24 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
   if (pv.length) $("#tCards").insertAdjacentHTML("beforeend", c("Chuva próx. 24 h", `${n1(ch24)} mm`));
