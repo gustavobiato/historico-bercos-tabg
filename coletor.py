@@ -40,7 +40,7 @@ from bs4 import BeautifulSoup
 # ---------------------------------------------------------------- configuração
 URL = os.environ.get("PRATICAGEM_URL", "https://praticagem-rj.com.br/")
 # Lista de berços monitorados, ou "*" para todos os berços da(s) área(s).
-_BERCOS = os.environ.get("BERCOS", "PS-1,PS-2,PP-1,PP-2,PG-1,PG-2").strip()
+_BERCOS = os.environ.get("BERCOS", "PS-1,PS-2,PP-1,PP-2,PG-1,PG-2,IR-1,IC-1").strip()
 TODOS_BERCOS = _BERCOS == "*"
 BERCOS_ORDEM = [] if TODOS_BERCOS else [b.strip().upper() for b in _BERCOS.split(",") if b.strip()]
 BERCOS_ALVO = set(BERCOS_ORDEM)
@@ -131,7 +131,8 @@ CAMPOS_MONITORADOS = ["pob_final", "navio", "de", "para", "cal", "rb",
 RE_POB = re.compile(r"^\s*(\d{2})/(\d{2})\s+(\d{2}):(\d{2})")
 RE_IMO = re.compile(r"IMO\D{0,5}(\d{7})")
 RE_MMSI = re.compile(r"MMSI\D{0,5}(\d{9})")
-RE_PP_PS = re.compile(r"^P\s*([PSG])\s*-?\s*([12])$")
+# Código de berço: 2-3 letras + número, com ou sem espaço/hífen ("PS1", "PS 1", "PS-1", "ir 1")
+RE_BERCO = re.compile(r"^([A-Z]{2,3})\s*[-–—_.]?\s*0*(\d{1,2})$")
 RE_BARRA = re.compile(r"BARRA\s+(ABERTA|RESTRITA|FECHADA)"
                       r"(?:\s+DESDE\s+(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}))?\s*(.*)",
                       re.I | re.S)
@@ -177,8 +178,8 @@ def pob_para_datetime(pob: str, ref: datetime) -> datetime | None:
 def local(txt: str) -> str:
     """Normaliza o código de um local: 'PP 1'/'pp1' -> 'PP-1'."""
     t = sem_acento(limpa(txt)).upper()
-    m = RE_PP_PS.match(t)
-    return f"P{m.group(1)}-{m.group(2)}" if m else t
+    m = RE_BERCO.match(t)
+    return f"{m.group(1)}-{m.group(2)}" if m else t
 
 
 def berco(txt: str) -> str:
@@ -572,7 +573,7 @@ def analisar_bercos(manobras: list[dict], lido_em: datetime) -> tuple[list[dict]
         if m["berco_entrada"]:
             eventos.setdefault(m["berco_entrada"], []).append((pob, 1, "E", m))
 
-    iniciais = {r["berco"].strip().upper(): r for r in ler_csv(ARQ_INICIAIS) if r.get("berco")}
+    iniciais = {local(r["berco"]): r for r in ler_csv(ARQ_INICIAIS) if r.get("berco")}
 
     ocupacao, situacao = [], []
     for b in sorted(set(eventos) | set(iniciais)):
