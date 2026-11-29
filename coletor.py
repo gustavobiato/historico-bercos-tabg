@@ -40,7 +40,7 @@ from bs4 import BeautifulSoup
 # ---------------------------------------------------------------- configuração
 URL = os.environ.get("PRATICAGEM_URL", "https://praticagem-rj.com.br/")
 # Lista de berços monitorados, ou "*" para todos os berços da(s) área(s).
-_BERCOS = os.environ.get("BERCOS", "PS-1,PS-2,PP-1,PP-2,PG-1,PG-2,IR-1,IC-1").strip()
+_BERCOS = os.environ.get("BERCOS", "PP-1,PP-2,PS-1,PS-2,IR-1,IC-1,PG-1,PG-2").strip()
 TODOS_BERCOS = _BERCOS == "*"
 BERCOS_ORDEM = [] if TODOS_BERCOS else [b.strip().upper() for b in _BERCOS.split(",") if b.strip()]
 BERCOS_ALVO = set(BERCOS_ORDEM)

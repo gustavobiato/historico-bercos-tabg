@@ -964,7 +964,7 @@ function desenhaEstadia() {
   $("#eBerco").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { eFiltro = x.dataset.b; desenhaEstadia(); }));
   const per = [dia0($("#eDe").value), dia0($("#eAte").value) === null ? null : dia0($("#eAte").value) + 864e5];
   eVisiveis = (DADOS.estadias || []).filter(e => (!eFiltro || e.berco === eFiltro)
-    && toca(dt(e.entrada_pob), dt(e.saida_pob) || (dt(e.entrada_pob) && dt(e.entrada_pob) <= AGORA ? AGORA : null), per));
+    && toca(dt(e.entrada_pob), dt(e.saida_pob) || (dt(e.entrada_pob) && dt(e.entrada_pob) > AGORA ? dt(e.entrada_pob) : AGORA), per));
   pVisiveis = (DADOS.programacao || []).filter(p => (!eFiltro || p.berco === eFiltro) && toca(dt(p.pob_final), dt(p.pob_final), per));
   const compl = eVisiveis.filter(e => e.tempo_tipo === "completo" && e.horas_atracado).map(e => +e.horas_atracado);
   const ent = eVisiveis.map(e => e.manobra_entrada_min).filter(v => v !== "").map(Number);
