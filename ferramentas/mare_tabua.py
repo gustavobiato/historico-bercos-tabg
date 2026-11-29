@@ -1,0 +1,129 @@
+"""Lê a Tábua de Marés do CHM (PDF) e gera os extremos e a maré horária interpolada.
+
+Uso: python ferramentas/mare_tabua.py TABUA.pdf [ANO]
+Saídas (em data/): mare_extremos_<ano>.csv  e  mare_horaria_<ano>.csv
+Interpolação: entre dois extremos consecutivos (preamar/baixa-mar) a maré segue
+meia-cosseno, h(t) = h1 + (h2-h1)*(1-cos(pi*(t-t1)/(t2-t1)))/2, que é o
+comportamento harmônico padrão. Antes do 1º extremo e depois do último (bordas
+do ano) usa-se a simetria em torno do extremo; essas horas ficam marcadas.
+"""
+import csv
+import math
+import sys
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pdfplumber
+
+TZ = timezone(timedelta(hours=-3))                 # fuso da tábua: UTC-3
+PASSO_Y = 42.2                                     # altura de cada dia na tábua
+DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+def extrair(pdf_path: str, ano: int) -> tuple[list[tuple[datetime, float]], list[str]]:
+    avisos, eventos = [], []
+    with pdfplumber.open(pdf_path) as pdf:
+        for p, pag in enumerate(pdf.pages):
+            palavras = pag.extract_words()
+            xs = sorted({round(w["x0"]) for w in palavras if w["text"] == "HORA"})
+            for c, xh in enumerate(xs):
+                mes = p * 4 + c // 2 + 1
+                # eventos: junta caracteres da coluna por linha (alguns números vêm separados)
+                linhas = defaultdict(list)
+                for ch in pag.chars:
+                    if xh - 3 <= ch["x0"] < xh + 50 and 108 < ch["top"] < 800 and ch["text"].strip():
+                        linhas[round(ch["top"], 1)].append(ch)
+                evs = []
+                for top, chs in sorted(linhas.items()):
+                    chs.sort(key=lambda k: k["x0"])
+                    hora = "".join(k["text"] for k in chs if k["x0"] < xh + 17)
+                    alt = "".join(k["text"] for k in chs if k["x0"] >= xh + 17)
+                    if len(hora) == 4 and hora.isdigit() and alt:
+                        evs.append((top, hora, float(alt)))
+                # marcadores de dia ("01", "17"...) – ficam em outra camada de coordenadas
+                marc = sorted((w["top"], int(w["text"])) for w in palavras
+                              if w["text"].isdigit() and len(w["text"]) == 2
+                              and xh - 22 <= w["x0"] < xh - 3 and w["top"] > 10000)
+                if not marc:
+                    avisos.append(f"p{p+1} col{c+1}: sem marcadores de dia")
+                    continue
+                for top, hora, alt in evs:
+                    k = int((top - 107.7) // PASSO_Y)
+                    if k >= len(marc):
+                        avisos.append(f"mês {mes}: evento fora dos dias ({hora} {alt})")
+                        continue
+                    dia = marc[k][1]
+                    try:
+                        t = datetime(ano, mes, dia, int(hora[:2]), int(hora[2:]), tzinfo=TZ)
+                    except ValueError:
+                        avisos.append(f"data inválida {ano}-{mes}-{dia} {hora}")
+                        continue
+                    eventos.append((t, alt))
+    eventos.sort()
+    return eventos, avisos
+
+
+def validar(ev: list[tuple[datetime, float]]) -> list[str]:
+    av = []
+    for (t1, a1), (t2, a2) in zip(ev, ev[1:]):
+        if t2 <= t1:
+            av.append(f"ordem/duplicado: {t1} -> {t2}")
+        dur = (t2 - t1).total_seconds() / 3600
+        if not 0.8 <= dur <= 9.5:
+            av.append(f"intervalo suspeito de {dur:.1f} h: {t1:%d/%m %H:%M} -> {t2:%d/%m %H:%M}")
+    for i in range(1, len(ev) - 1):
+        d1, d2 = ev[i][1] - ev[i - 1][1], ev[i + 1][1] - ev[i][1]
+        if d1 * d2 > 0:
+            av.append(f"não alterna preamar/baixa-mar em {ev[i][0]:%d/%m %H:%M}")
+    return av
+
+
+def horaria(ev: list[tuple[datetime, float]], ano: int):
+    ini = datetime(ano, 1, 1, tzinfo=TZ)
+    fim = datetime(ano + 1, 1, 1, tzinfo=TZ)
+    out, i, t = [], 0, ini
+    while t < fim:
+        while i + 1 < len(ev) - 1 and ev[i + 1][0] <= t:
+            i += 1
+        (t1, h1), (t2, h2) = ev[i], ev[i + 1]
+        extrap = ""
+        if t < ev[0][0]:                      # antes do 1º extremo: simetria
+            (t1, h1), (t2, h2) = ev[0], ev[1]
+            tt, extrap = t1 + (t1 - t), "extrapolada"
+        elif t > ev[-1][0]:                   # depois do último: simetria
+            (t1, h1), (t2, h2) = ev[-1], ev[-2]
+            tt, extrap = t1 - (t - t1), "extrapolada"
+        else:
+            tt = t
+        f = (tt - t1) / (t2 - t1)
+        h = h1 + (h2 - h1) * (1 - math.cos(math.pi * f)) / 2
+        out.append((t, round(h, 2), extrap))
+        t += timedelta(hours=1)
+    return out
+
+
+def main() -> None:
+    pdf = sys.argv[1]
+    ano = int(sys.argv[2]) if len(sys.argv) > 2 else 2026
+    ev, avisos = extrair(pdf, ano)
+    avisos += validar(ev)
+    DIR.mkdir(exist_ok=True)
+    with open(DIR / f"mare_extremos_{ano}.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f); w.writerow(["data_hora", "altura_m", "tipo"])
+        for i, (t, a) in enumerate(ev):
+            viz = [ev[j][1] for j in (i - 1, i + 1) if 0 <= j < len(ev)]
+            w.writerow([t.isoformat(), f"{a:.2f}", "preamar" if all(a > v for v in viz) else "baixa-mar"])
+    hor = horaria(ev, ano)
+    with open(DIR / f"mare_horaria_{ano}.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f); w.writerow(["data_hora", "altura_m", "obs"])
+        for t, h, x in hor:
+            w.writerow([t.isoformat(), f"{h:.2f}", x])
+    print(f"{len(ev)} extremos, {len(hor)} horas.")
+    print("AVISOS:", len(avisos))
+    for a in avisos[:40]:
+        print(" -", a)
+
+
+if __name__ == "__main__":
+    main()
