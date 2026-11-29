@@ -32,7 +32,7 @@ def pagina(*linhas_gb, linhas_sep=()):
 
 @pytest.fixture(autouse=True)
 def arquivos(tmp_path, monkeypatch):
-    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO", "BARRA", "AMOSTRA_RB"):
+    for nome in ("OBS", "MANOBRAS", "ALTERACOES", "OCUPACAO", "SITUACAO", "BARRA"):
         orig = getattr(coletor, f"ARQ_{nome}")
         monkeypatch.setattr(coletor, f"ARQ_{nome}", tmp_path / orig.name)
     return tmp_path
@@ -270,37 +270,52 @@ def test_aparecer_rebocadores_nao_gera_alteracao(arquivos):
     assert "rb" not in tipos
 
 
-TUGS = ("<table><tr><td>REBOCADOR</td><td>FAINAS 1 ATR 2 DES 3 PON 4 NAV</td></tr>"
-        "<tr><td>SAAM PATAXÓ [52,81] (AZ) ⚪ ⚪ ⚪ ⚪</td></tr>"
-        "<tr><td>ARTHUR [70,68] (AZ) 🟢 ⚪ ⚪ ⚪</td></tr></table>")
+FIXTURE_RB = Path(__file__).parent / "fixtures" / "celula_rb_real.html"
 
 
-def test_rebocadores_estruturados():
-    cel = coletor.BeautifulSoup(f"<td>{TUGS}</td>", "html.parser").td
-    t = coletor.extrair_rebocadores(cel)
-    assert [x["nome"] for x in t] == ["SAAM PATAXÓ", "ARTHUR"]
+def celula_real():
+    return coletor.BeautifulSoup(FIXTURE_RB.read_text(encoding="utf-8"), "html.parser").td
+
+
+def test_rebocadores_do_html_real():
+    t = coletor.extrair_rebocadores(celula_real())
+    assert [x["nome"] for x in t] == ["SAAM PATAXÓ", "SAAM PARECI", "ARTHUR", "SAAM CHILE"]
     assert t[0]["tracao"] == "52,81" and t[0]["tipo"] == "AZ"
-    assert t[1]["fainas"] == ["🟢", "⚪", "⚪", "⚪"]
-    assert coletor.extrair_rebocadores(
-        coletor.BeautifulSoup("<td></td>", "html.parser").td) == []
+    # status = cor do símbolo: ATR vermelho, DES verde, PON verde/vermelho, NAV vermelho
+    assert t[0]["fainas"] == ["vermelho", "verde", "verde", "vermelho"]
+    assert t[2]["fainas"] == ["vermelho", "verde", "vermelho", "vermelho"]
+    assert not any(x["destaque"] for x in t)
+    # a célula, sem a tabela de rebocadores, fica vazia (nada de CSS nem texto solto)
+    assert coletor.texto_celula(celula_real()) == ""
+
+
+def test_rebocadores_plano_b_por_texto():
+    cel = coletor.BeautifulSoup(
+        "<td>REBOCADOR FAINAS 1 ATR 2 DES 3 PON 4 NAV SAAM PATAXÓ [52,81] (AZ) ⚪ ⚪ ⚪ ⚪"
+        " ARTHUR [70,68] (AZ) ⚪ ⚪ ⚪ ⚪</td>", "html.parser").td
+    t = coletor.extrair_rebocadores(cel)
+    assert [x["nome"] for x in t] == ["SAAM PATAXÓ", "ARTHUR"] and t[1]["tracao"] == "70,68"
+    assert coletor.extrair_rebocadores(coletor.BeautifulSoup("<td></td>", "html.parser").td) == []
 
 
 def test_rebocadores_na_manobra_e_alteracoes(arquivos):
+    import json
+    real = FIXTURE_RB.read_text(encoding="utf-8").strip()
     l = linha("28/11 22:00", "NORDIC RIO", "E", "FUND", "PP-1", rb="")
     ler("28/11 10:00", l)                                          # ainda sem rebocadores
-    com = l.replace("<td></td><td>SAAM</td>", f"<td>{TUGS}</td><td>SAAM</td>")
+    com = l.replace("<td></td><td>SAAM</td>", f"{real}<td>SAAM</td>")
+    assert "SimboloFainaVerde" in com
     man = ler("28/11 11:00", com)
     m = por_navio(man, "NORDIC RIO", "E")
-    assert m["rebocadores"] == "SAAM PATAXÓ, ARTHUR" and m["rb"] == ""
-    import json
-    assert json.loads(m["rebocadores_detalhe"])[0]["nome"] == "SAAM PATAXÓ"
-    alt = [a for a in csv(arquivos, "alteracoes.csv") if a["campo"] == "rebocadores"]
-    assert len(alt) == 1 and alt[0]["tipo"] == "rebocadores designados"
-    # Só o status das fainas mudou (bolinha acendeu): não vira alteração
-    ler("28/11 11:15", com.replace("ARTHUR [70,68] (AZ) 🟢 ⚪", "ARTHUR [70,68] (AZ) 🟢 🟢"))
-    alt = [a for a in csv(arquivos, "alteracoes.csv") if a["campo"] == "rebocadores"]
-    assert len(alt) == 1
+    assert m["rebocadores"] == "SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE" and m["rb"] == ""
+    assert json.loads(m["rebocadores_detalhe"])[0]["fainas"][1] == "verde"
+    alt = lambda: [a for a in csv(arquivos, "alteracoes.csv") if a["campo"] == "rebocadores"]
+    assert len(alt()) == 1 and alt()[0]["tipo"] == "rebocadores designados"
+    # Só a cor de uma faina mudou: atualiza o detalhe, mas não vira alteração
+    mudou = com.replace('<span class="dxgv SimboloFainaVermelho">', '<span class="dxgv SimboloFainaVerde">', 1)
+    man = ler("28/11 11:15", mudou)
+    assert json.loads(por_navio(man, "NORDIC RIO", "E")["rebocadores_detalhe"])[0]["fainas"][0] == "verde"
+    assert len(alt()) == 1
     # Troca de rebocador: vira alteração
-    ler("28/11 11:30", com.replace("ARTHUR", "SAAM CHILE"))
-    alt = [a for a in csv(arquivos, "alteracoes.csv") if a["campo"] == "rebocadores"]
-    assert len(alt) == 2 and "SAAM CHILE" in alt[1]["valor_novo"]
+    ler("28/11 11:30", com.replace("ARTHUR", "PIONEIRO"))
+    assert len(alt()) == 2 and "PIONEIRO" in alt()[1]["valor_novo"]

@@ -15,6 +15,19 @@ Coleta automática, a cada 15 minutos via GitHub Actions, das manobras publicada
 | `data/restricoes_barra.csv` | Linha do tempo da barra (Baía de Guanabara): aberta, restrita ou fechada, com início, fim e detalhes publicados. |
 | `data/situacao_bercos.csv` | Foto atual de cada berço: livre/ocupado, navio, saída prevista, próxima entrada. |
 
+## Rebocadores
+
+Para cada manobra, o coletor lê a tabela de rebocadores designados e guarda:
+- `rebocadores`: nomes na ordem do site (ex.: `SAAM PATAXÓ, SAAM PARECI, ARTHUR`);
+- `rebocadores_detalhe`: JSON com nome, valor entre colchetes (tração), tipo (AZ) e o status das 4 fainas
+  (ATR, DES, PON, NAV) como `verde` ou `vermelho`, a cor que o site usa. Linhas marcadas em destaque
+  pelo site vêm com `destaque: true`.
+
+A troca de rebocador gera uma alteração (`rebocadores designados`). Já a mudança de cor de uma faina
+só atualiza o detalhe, para não encher a lista de alterações; o histórico fica em `observacoes.csv`.
+O painel mostra os rebocadores em uma lista recolhível por manobra. O arquivo
+`tests/fixtures/celula_rb_real.html` é uma amostra do HTML real do site, usada nos testes.
+
 ## Regras aplicadas (valem para qualquer berço monitorado)
 
 **Manobras**
