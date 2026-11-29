@@ -141,4 +141,4 @@ No painel, a maré aparece como curva na linha do tempo (linha MARÉ; passe o mo
 
 ## Tempo e mar
 
-A aba **Maré** mostra vento, rajada, chuva, onda, corrente e temperatura (modelo Open-Meteo.com, CC BY 4.0) para Ilha Fiscal e Ilha d'Água, lidos a cada coleta em `data/tempo_atual.csv`. São valores de modelo, não de sensor local.
+A aba **Maré** mostra vento, rajada, chuva, onda, corrente e temperatura (modelo Open-Meteo.com, CC BY 4.0) para Ilha Fiscal e Ilha d'Água, lidos a cada coleta em `data/tempo_atual.csv`, com previsão das próximas 48 h em `data/tempo_previsao.csv` (sobrescrita a cada coleta). São valores de modelo, não de sensor local.

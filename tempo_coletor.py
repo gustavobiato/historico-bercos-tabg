@@ -13,6 +13,9 @@ import requests
 
 TZ = ZoneInfo("America/Sao_Paulo")
 ARQ = Path(__file__).parent / "data" / "tempo_atual.csv"
+ARQ_PREV = Path(__file__).parent / "data" / "tempo_previsao.csv"   # sobrescrito a cada coleta
+CAMPOS_PREV = ["gerada_em", "ponto", "hora", "vento_kmh", "rajada_kmh", "chuva_mm", "onda_m", "onda_per_s", "corrente_kmh"]
+HORAS_PREV = 48
 PONTOS = {"Ilha Fiscal": (-22.897, -43.165), "Ilha d'Água": (-22.805, -43.151)}
 URL_TEMPO = "https://api.open-meteo.com/v1/forecast"
 URL_MAR = "https://marine-api.open-meteo.com/v1/marine"
@@ -40,23 +43,43 @@ def pedir(url: str, params: dict):
     raise RuntimeError("429 Too Many Requests persistente")
 
 
-def ler_pontos(agora: datetime) -> list[dict]:
+def previsao(nome: str, t: dict, m: dict | None, agora: datetime) -> list[dict]:
+    """Próximas HORAS_PREV horas (a partir da hora cheia atual), unindo tempo e mar pelo horário."""
+    ht = t.get("hourly") or {}
+    hm = (m or {}).get("hourly") or {}
+    mar = {h: i for i, h in enumerate(hm.get("time", []))}
+    alvo = agora.strftime("%Y-%m-%dT%H:00")
+    saida = []
+    for i, h in enumerate(ht.get("time", [])):
+        if h < alvo or len(saida) >= HORAS_PREV:
+            continue
+        j = mar.get(h)
+        g = lambda k: hm[k][j] if j is not None and k in hm else None
+        saida.append(dict(gerada_em=agora.isoformat(), ponto=nome, hora=h, vento_kmh=ht["wind_speed_10m"][i],
+                          rajada_kmh=ht["wind_gusts_10m"][i], chuva_mm=ht["precipitation"][i], onda_m=g("wave_height"),
+                          onda_per_s=g("wave_period"), corrente_kmh=g("ocean_current_velocity")))
+    return saida
+
+
+def ler_pontos(agora: datetime) -> tuple[list[dict], list[dict]]:
     """Uma única chamada para todos os pontos (a API aceita listas de coordenadas)."""
     lat = ",".join(str(v[0]) for v in PONTOS.values())
     lon = ",".join(str(v[1]) for v in PONTOS.values())
     comum = {"latitude": lat, "longitude": lon, "timezone": "America/Sao_Paulo"}
     tempo = pedir(URL_TEMPO, {**comum, "wind_speed_unit": "kmh",
-                              "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation"})
+                              "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,precipitation",
+                              "hourly": "wind_speed_10m,wind_gusts_10m,precipitation", "forecast_days": 3})
     tempo = tempo if isinstance(tempo, list) else [tempo]
     try:                                    # mar: pode não ter dado no ponto; não é fatal
-        mar = pedir(URL_MAR, {**comum, "forecast_days": 1,
+        mar = pedir(URL_MAR, {**comum, "forecast_days": 3,
                               "hourly": "wave_height,wave_period,wave_direction,ocean_current_velocity,sea_surface_temperature"})
         mar = mar if isinstance(mar, list) else [mar]
     except Exception as e:
         print(f"  mar indisponível ({type(e).__name__}): {e}")
         mar = [None] * len(tempo)
-    saida = []
+    saida, prev = [], []
     for nome, t, m in zip(PONTOS, tempo, mar):
+        prev += previsao(nome, t, m, agora)
         c = t["current"]
         linha = dict(lido_em=agora.isoformat(), ponto=nome, hora_modelo=c["time"], temp_c=c["temperature_2m"],
                      umidade=c["relative_humidity_2m"], vento_kmh=c["wind_speed_10m"], vento_dir=c["wind_direction_10m"],
@@ -66,16 +89,16 @@ def ler_pontos(agora: datetime) -> list[dict]:
             linha.update(onda_m=h.get("wave_height"), onda_per_s=h.get("wave_period"), onda_dir=h.get("wave_direction"),
                          corrente_kmh=h.get("ocean_current_velocity"), temp_mar_c=h.get("sea_surface_temperature"))
         saida.append(linha)
-    return saida
+    return saida, prev
 
 
 def main() -> int:
     agora = datetime.now(TZ).replace(microsecond=0)
     try:
-        linhas = ler_pontos(agora)
+        linhas, prev = ler_pontos(agora)
     except Exception as e:
         print(f"Falha na coleta de tempo (ignorada): {type(e).__name__}: {e}")
-        linhas = []
+        linhas, prev = [], []
     if linhas:
         ARQ.parent.mkdir(exist_ok=True)
         novo = not ARQ.exists()
@@ -84,6 +107,11 @@ def main() -> int:
             if novo:
                 w.writeheader()
             w.writerows(linhas)
+        if prev:
+            with ARQ_PREV.open("w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=CAMPOS_PREV)
+                w.writeheader()
+                w.writerows(prev)
     print(f"Tempo: {len(linhas)} ponto(s) gravado(s).")
     return 0
 
