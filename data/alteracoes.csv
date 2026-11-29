@@ -5,3 +5,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-11-28T22:38:34-03:00,9492062_S_2026-11-29T00:00,RIO GRANDE,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-11-28T22:38:34-03:00,9492050_E_2026-11-29T05:00,MADRE DE DEUS,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-11-29T02:15:31-03:00,9492062_S_2026-11-29T00:00,RIO GRANDE,S,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-11-29T08:00:35-03:00,9492050_E_2026-11-29T05:00,MADRE DE DEUS,E,saiu da lista,situacao_lista,na lista,saiu da lista
