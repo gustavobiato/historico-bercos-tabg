@@ -49,6 +49,11 @@ def main() -> None:
                 tempo.append([r["lido_em"], r["ponto"]] + [r[c] for c in (
                     "temp_c", "umidade", "vento_kmh", "vento_dir", "rajada_kmh", "pressao_hpa",
                     "chuva_mm", "onda_m", "onda_per_s", "onda_dir", "corrente_kmh", "temp_mar_c")])
+    prev = []
+    arq_p = coletor.DIR_DADOS / "tempo_previsao.csv"
+    if arq_p.exists():
+        prev = [[r["ponto"], r["hora"]] + [r[c] for c in ("vento_kmh", "rajada_kmh", "chuva_mm", "onda_m", "onda_per_s", "corrente_kmh")]
+                for r in coletor.ler_csv(arq_p)]
     dados = {
         "gerado_em": agora.isoformat(),
         "inicio_coleta": obs[0]["lido_em"] if obs else "",
@@ -61,6 +66,7 @@ def main() -> None:
         "barra": barra,
         "mare": mare,
         "tempo": tempo,
+        "previsao": prev,
     }
     js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DADOS__*/null", js)
