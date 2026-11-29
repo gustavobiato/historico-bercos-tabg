@@ -58,9 +58,12 @@ h2 { font-size: 15px; margin: 0 0 12px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .seg button { border: 0; background: transparent; color: var(--text-primary); padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--surface-2); font-weight: 600; }
-select, input[type=search] { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px;
+select, input[type=search], input[type=date] { font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
 input[type=search] { flex: 1; min-width: 140px; }
+.btn { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.btn:hover, .btn:focus-visible { background: var(--surface-2); outline: 2px solid var(--series-1); outline-offset: 1px; }
+.periodo label { font-size: 12px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .kpi .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .kpi .l { font-size: 12px; color: var(--text-secondary); }
@@ -235,6 +238,14 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
         <h2 style="margin:0;flex:1">Histórico completo por berço</h2>
         <div class="seg" id="hBerco" role="group" aria-label="Berço"></div>
         <input type="search" id="hBusca" placeholder="Buscar navio ou IMO…" aria-label="Buscar navio ou IMO">
+      </div>
+      <div class="filtros periodo">
+        <label>De <input type="date" id="hDe" aria-label="Data inicial"></label>
+        <label>Até <input type="date" id="hAte" aria-label="Data final"></label>
+        <div class="seg" id="hPreset" role="group" aria-label="Atalhos de período">
+          <button data-d="7">7 d</button><button data-d="30">30 d</button><button data-d="90">90 d</button><button data-d="365">1 ano</button><button data-d="0" aria-pressed="true">Tudo</button>
+        </div>
+        <button type="button" class="btn" id="hCsv" title="Baixa as ocupações exibidas (respeitando berço, busca e datas)">Baixar CSV</button>
       </div>
       <div class="sub" id="hResumo"></div>
     </section>
@@ -817,9 +828,16 @@ document.querySelectorAll(".abas button").forEach(b => b.addEventListener("click
 
 let hFiltro = "";
 function durTxt(h) { return h < 48 ? `${h.toFixed(1).replace(".", ",")} h` : `${(h / 24).toFixed(1).replace(".", ",")} d`; }
+// Filtro de datas (inclusivo, no fuso de Brasília): uma ocupação entra se o intervalo dela toca o período escolhido.
+const dia0 = v => v ? +new Date(v + "T00:00:00-03:00") : null;
+const intervaloH = () => { const de = dia0($("#hDe").value), at = dia0($("#hAte").value); return [de, at === null ? null : at + 864e5]; };
+const INICIO_COLETA = dt(DADOS.inicio_coleta);   // ocupações "antes da coleta" só existem a partir daqui
+const toca = (ini, fim, [de, at]) => { ini = ini || INICIO_COLETA; return (at === null || !ini || +ini < at) && (de === null || fim === null || +fim >= de); };
 function desenhaAisEventos() {
-  const ps = (DADOS.ais_periodos || []).slice().reverse();
-  $("#hAis").hidden = !ps.length;
+  const per = intervaloH();
+  const ps = (DADOS.ais_periodos || []).filter(p => toca(dt(p.desde), dt(p.saiu_visto_em || p.ate), per)).slice().reverse();
+  $("#hAis").hidden = !(DADOS.ais_periodos || []).length;
+  if (!ps.length) { $("#hAisTbody").innerHTML = '<tr><td colspan="4" class="vazio">Nenhum evento AIS no período.</td></tr>'; return; }
   $("#hAisTbody").innerHTML = ps.map(p => `<tr><td>${esc(p.berco)}</td>
     <td>${esc(p.navio)}${p.imo ? `<div class="sub">IMO ${esc(p.imo)}</div>` : ""}</td>
     <td>${fmt(dt(p.desde))} → ${fmt(dt(p.ate))}<div class="sub">${p.leituras} leitura(s)${p.antes_visto_em ? ` · visto fora do berço às ${fmt(dt(p.antes_visto_em)).slice(-5)}` : ""}</div></td>
@@ -832,11 +850,14 @@ function desenhaHistorico() {
     `<button data-b="${esc(b)}" aria-pressed="${b === hFiltro}">${b || "Todos"}</button>`).join("");
   $("#hBerco").querySelectorAll("button").forEach(x => x.addEventListener("click", () => { hFiltro = x.dataset.b; desenhaHistorico(); }));
   let total = 0;
+  const per = intervaloH();
+  hVisiveis = [];
   $("#hLista").innerHTML = DADOS.bercos.filter(b => !hFiltro || b === hFiltro).map(b => {
     const ps = DADOS.ocupacao.filter(o => o.berco === b)
+      .filter(o => toca(dt(o.entrada_pob), dt(o.saida_pob) || (dt(o.entrada_pob) && dt(o.entrada_pob) <= AGORA ? AGORA : null), per))
       .filter(o => !q || (o.navio || "").toUpperCase().includes(q) || (o.imo || "").includes(q))
       .sort((x, y) => (y.entrada_pob || y.saida_pob || "").localeCompare(x.entrada_pob || x.saida_pob || ""));
-    total += ps.length;
+    total += ps.length; hVisiveis.push(...ps);
     const horas = ps.reduce((a, o) => a + (o.horas_atracado ? parseFloat(o.horas_atracado) : 0), 0);
     const linhas = ps.map(o => {
       const ent = MAN[o.id_entrada] || {}, sai = MAN[o.id_saida] || {};
@@ -864,8 +885,27 @@ function desenhaHistorico() {
         <thead><tr><th>Navio</th><th>Entrada</th><th class="col-x">Saída</th><th class="col-x">Permanência</th><th class="col-x">Calado</th><th class="col-x">Agência</th><th class="col-x">Situação</th></tr></thead>
         <tbody>${linhas}</tbody></table></div>` : '<p class="vazio">Nenhuma ocupação registrada.</p>'}</section>`;
   }).join("");
-  $("#hResumo").textContent = `${total} ocupações desde ${fmt(dt(DADOS.inicio_coleta), true)} (início da coleta). Mais recentes primeiro.`;
+  const [de, at] = per;
+  $("#hResumo").textContent = `${total} ocupaç${total === 1 ? "ão" : "ões"}` + (de === null && at === null ? ` desde ${fmt(dt(DADOS.inicio_coleta), true)} (início da coleta)` : ` entre ${$("#hDe").value ? fmt(new Date(de), true).slice(0, 10) : "o início"} e ${$("#hAte").value ? fmt(new Date(at - 864e5), true).slice(0, 10) : "hoje"}`) + ". Mais recentes primeiro.";
+  $("#hPreset").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.d === hPresetAtual)));
 }
+let hVisiveis = [], hPresetAtual = "0";
+const diaStr = d => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d);
+$("#hPreset").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  hPresetAtual = b.dataset.d; const n = +b.dataset.d;
+  $("#hDe").value = n ? diaStr(new Date(+AGORA - (n - 1) * 864e5)) : ""; $("#hAte").value = n ? diaStr(AGORA) : "";
+  desenhaHistorico(); });
+["hDe", "hAte"].forEach(id => $("#" + id).addEventListener("change", () => { hPresetAtual = ""; desenhaHistorico(); }));
+$("#hCsv").addEventListener("click", () => {
+  const cab = ["berco", "navio", "imo", "entrada", "saida", "horas_atracado", "calado_chegada", "calado_saida", "agencia", "situacao"];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const linhas = hVisiveis.slice().sort((a, b) => (a.entrada_pob || "").localeCompare(b.entrada_pob || "")).map(o => {
+    const ent = MAN[o.id_entrada] || {}, sai = MAN[o.id_saida] || {};
+    return [o.berco, o.navio, o.imo, o.entrada_pob, o.saida_pob, o.horas_atracado, ent.cal, sai.cal, sai.agencia || ent.agencia, o.entrada_situacao || o.saida_situacao].map(q).join(";"); });
+  const blob = new Blob(["\ufeff" + cab.join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `historico_bercos_${$("#hDe").value || "inicio"}_${$("#hAte").value || diaStr(AGORA)}.csv`; a.click(); URL.revokeObjectURL(a.href);
+});
 $("#hBusca").addEventListener("input", desenhaHistorico);
 
 
