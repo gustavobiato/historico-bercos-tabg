@@ -319,3 +319,9 @@ def test_rebocadores_na_manobra_e_alteracoes(arquivos):
     # Troca de rebocador: vira alteração
     ler("28/11 11:30", com.replace("ARTHUR", "PIONEIRO"))
     assert len(alt()) == 2 and "PIONEIRO" in alt()[1]["valor_novo"]
+
+
+def test_berco_pg_normaliza_e_monitora():
+    assert coletor.local("PG 1") == "PG-1"
+    assert coletor.berco("pg2") == "PG-2"
+    assert coletor.berco("PS-1") == "PS-1"

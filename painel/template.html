@@ -265,7 +265,7 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
     if (tugsDe(ent).length) extras.push(rebHTML(ent, "Rebocadores da próx. entrada"));
   }
   if (!linhas.length) linhas.push(["", "Nenhuma manobra publicada"]);
-  return `<article class="card"><div class="top"><span class="berco">${esc(b)}</span>${chip}</div>
+  return `<article class="card"><div class="top"><span class="berco">${esc(b)}<small style="display:block;font-weight:400;font-size:11px;color:var(--text-secondary)">${b.startsWith("PG") ? "Píer de GNL" : "Ilha d'Água"}</small></span>${chip}</div>
     ${ocupado ? `<div class="navio">${esc(s.navio)}</div>` : ""}
     <dl>${linhas.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${extras.join("")}</article>`;
 }).join("");

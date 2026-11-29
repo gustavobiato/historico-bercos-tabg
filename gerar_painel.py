@@ -23,7 +23,7 @@ def main() -> None:
     barra = coletor.ler_csv(coletor.ARQ_BARRA)
 
     # Berços exibidos: os configurados + qualquer outro que apareça nos dados
-    bercos = [] if coletor.TODOS_BERCOS else sorted(coletor.BERCOS_ALVO)
+    bercos = [] if coletor.TODOS_BERCOS else list(coletor.BERCOS_ORDEM)
     for m in manobras:
         for b in (m["berco_entrada"], m["berco_saida"]):
             if b and b not in bercos:

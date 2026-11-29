@@ -40,9 +40,10 @@ from bs4 import BeautifulSoup
 # ---------------------------------------------------------------- configuração
 URL = os.environ.get("PRATICAGEM_URL", "https://praticagem-rj.com.br/")
 # Lista de berços monitorados, ou "*" para todos os berços da(s) área(s).
-_BERCOS = os.environ.get("BERCOS", "PS-1,PS-2,PP-1,PP-2").strip()
+_BERCOS = os.environ.get("BERCOS", "PS-1,PS-2,PP-1,PP-2,PG-1,PG-2").strip()
 TODOS_BERCOS = _BERCOS == "*"
-BERCOS_ALVO = set() if TODOS_BERCOS else {b.strip().upper() for b in _BERCOS.split(",")}
+BERCOS_ORDEM = [] if TODOS_BERCOS else [b.strip().upper() for b in _BERCOS.split(",") if b.strip()]
+BERCOS_ALVO = set(BERCOS_ORDEM)
 # Locais que NÃO são berço (usado só com BERCOS="*"). Ajuste conforme os
 # códigos que aparecerem no site.
 NAO_BERCOS = {s.strip().upper() for s in os.environ.get(
@@ -128,7 +129,7 @@ CAMPOS_MONITORADOS = ["pob_final", "navio", "de", "para", "cal", "rb",
 RE_POB = re.compile(r"^\s*(\d{2})/(\d{2})\s+(\d{2}):(\d{2})")
 RE_IMO = re.compile(r"IMO\D{0,5}(\d{7})")
 RE_MMSI = re.compile(r"MMSI\D{0,5}(\d{9})")
-RE_PP_PS = re.compile(r"^P\s*([PS])\s*-?\s*([12])$")
+RE_PP_PS = re.compile(r"^P\s*([PSG])\s*-?\s*([12])$")
 RE_BARRA = re.compile(r"BARRA\s+(ABERTA|RESTRITA|FECHADA)"
                       r"(?:\s+DESDE\s+(\d{2}/\d{2}/\d{4})\s+(\d{2}:\d{2}))?\s*(.*)",
                       re.I | re.S)
