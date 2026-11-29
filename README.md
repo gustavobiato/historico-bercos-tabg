@@ -124,3 +124,7 @@ usar o histórico em fins oficiais da Transpetro, vale confirmar com a Praticage
 
 - **Painel**: situação atual, linha do tempo, manobras e alterações recentes.
 - **Histórico por berço** (`#historico` na URL): todas as ocupações de cada berço desde o início da coleta, da mais recente para a mais antiga, com IMO, entrada, saída, permanência, calado, agência e situação. Filtro por berço e busca por navio/IMO.
+
+## Piloto AIS (opcional)
+
+`ais_coletor.py` escuta o AISStream.io por ~75 s a cada coleta e grava `data/ais_posicoes.csv` (última posição de cada navio na parte interna da Baía de Guanabara) e `data/ais_navios.csv` (MMSI → IMO, nome, calado). Só roda se existir o segredo `AISSTREAM_API_KEY` (Settings → Secrets and variables → Actions); sem ele é ignorado. Uso pessoal; a chave nunca vai no código.
