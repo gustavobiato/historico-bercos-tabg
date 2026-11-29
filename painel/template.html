@@ -67,10 +67,14 @@ input[type=search] { flex: 1; min-width: 140px; }
 .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .legenda i { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
-.tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
   box-shadow: 0 4px 16px rgba(0,0,0,.15); max-width: 260px; display: none; z-index: 10; }
 .tip b { display: block; font-size: 13px; margin-bottom: 2px; }
+.tip.fixo { pointer-events: auto; padding-right: 38px; }
+.tip .x { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border: 0; border-radius: 50%;
+  background: var(--surface-2); color: var(--text-primary); font-size: 18px; line-height: 1; cursor: pointer; }
+.tip .x:hover, .tip .x:focus-visible { background: var(--border); outline: 2px solid var(--series-1); outline-offset: 1px; }
 .tabela { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -269,13 +273,29 @@ $("#cards").innerHTML = DADOS.bercos.map(b => {
 // ------------------------------------------------------------ linha do tempo
 let dias = 7;
 const tip = $("#tip");
-function mostraTip(ev, html) {
-  tip.innerHTML = html; tip.style.display = "block";
-  const x = Math.min(ev.clientX + 12, innerWidth - tip.offsetWidth - 8);
-  const y = Math.min(ev.clientY + 12, innerHeight - tip.offsetHeight - 8);
+let fixo = false;                       // balão fixado por clique/toque (tem botão X)
+function mostraTip(ev, html, pin) {
+  fixo = !!pin;
+  tip.classList.toggle("fixo", fixo);
+  tip.innerHTML = (fixo ? '<button type="button" class="x" aria-label="Fechar">×</button>' : "") + html;
+  tip.style.display = "block";
+  const x = Math.max(scrollX + 8, Math.min(ev.pageX + 12, scrollX + innerWidth - tip.offsetWidth - 8));
+  const y = Math.max(scrollY + 8, Math.min(ev.pageY + 12, scrollY + innerHeight - tip.offsetHeight - 8));
   tip.style.left = x + "px"; tip.style.top = y + "px";
 }
-const escondeTip = () => tip.style.display = "none";
+function escondeTip(forcar) {
+  if (fixo && forcar !== true) return;  // um balão fixado só fecha pelo X, por Esc ou ao tocar fora
+  fixo = false; tip.classList.remove("fixo"); tip.style.display = "none";
+}
+// Passar o mouse mostra um balão leve; clicar/tocar fixa o balão com o botão X.
+function ligaTip(el, html) {
+  el.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) mostraTip(e, html, false); });
+  el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") escondeTip(); });
+  el.addEventListener("click", e => { e.stopPropagation(); mostraTip(e, html, true); });
+}
+tip.addEventListener("click", e => { if (e.target.closest(".x")) escondeTip(true); });
+document.addEventListener("click", e => { if (fixo && !e.target.closest("#tip")) escondeTip(true); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") escondeTip(true); });
 
 function periodos() {
   const inicioColeta = dt(DADOS.inicio_coleta) || AGORA;
@@ -288,6 +308,7 @@ function periodos() {
 }
 
 function desenhaGantt() {
+  escondeTip(true);
   const el = $("#gantt");
   const W = el.clientWidth || 600, rotulo = 56, linha = 34, topo = 22;
   const ini = new Date(AGORA - dias * 864e5), fim = new Date(+AGORA + 2 * 864e5);
@@ -346,9 +367,7 @@ function desenhaGantt() {
     const html = `<b>Barra ${esc(p.situacao.toLowerCase())}</b>
       De ${fmt(p.ini)} até ${p.fim ? fmt(p.fimD) : "agora (em vigor)"} · ${durH(p.ini, p.fimD)}
       ${p.detalhes ? `<br>${esc(p.detalhes)}` : ""}`;
-    r.addEventListener("pointermove", e => mostraTip(e, html));
-    r.addEventListener("pointerleave", escondeTip);
-    r.addEventListener("click", e => mostraTip(e, html));
+    ligaTip(r, html);
   });
   el.querySelectorAll(".hit").forEach(r => {
     const p = ps.find(q => q._id === r.dataset.id);
@@ -361,9 +380,7 @@ function desenhaGantt() {
       Saída: ${p.saida_pob ? fmt(dt(p.saida_pob)) : "não publicada"}<br>
       ${p.horas_atracado ? `Atracado: ${p.horas_atracado.replace(".", ",")} h<br>` : ""}
       ${p.entrada_situacao ? `Entrada: ${esc(p.entrada_situacao)}` : esc(p.observacao || "")}`;
-    r.addEventListener("pointermove", e => mostraTip(e, html));
-    r.addEventListener("pointerleave", escondeTip);
-    r.addEventListener("click", e => mostraTip(e, html));
+    ligaTip(r, html);
   });
 }
 
