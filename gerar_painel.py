@@ -60,7 +60,8 @@ def main() -> None:
     ais = ais_validacao.validar(situacao, agora)
     ais_per = ais_validacao.periodos_atuais()
     ais_validacao.gravar(ais, ais_per)
-    est, prog = estadia.calcular(ocupacao, manobras, ais_per)
+    est, prog = estadia.calcular(ocupacao, manobras, ais_per, coletor.ler_csv(ais_validacao.ARQ_AIS_POS),
+                                 coletor.ler_csv(ais_validacao.ARQ_GEOFENCE), agora)
     estadia.gravar(est, prog)
     dados = {
         "gerado_em": agora.isoformat(),

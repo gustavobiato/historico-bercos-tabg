@@ -79,3 +79,47 @@ def test_csv_gravado(tmp_path, monkeypatch):
     e.gravar(est, prog)
     assert (tmp_path / "e.csv").read_text().startswith("berco,navio")
     assert (tmp_path / "p.csv").read_text().startswith("id,navio")
+
+
+GEO = [{"berco": "PP-1", "lat": "-22.82066", "lon": "-43.15249", "raio_m": "60"}]
+
+
+def pos(nome, h, m, lat, sog):
+    return dict(lido_em=t(h, m), nome=nome, lat=str(lat), lon="-43.15249", sog=str(sog), mmsi="9")
+
+
+MANR = dict(MAN[0], rebocadores="SAAM PATAXÓ, ARTHUR, SAAM CHILE", berco_entrada="PP-1", pob_final=t(15))
+
+
+def test_rebocadores_corroboram_so_em_movimento():
+    p = [pos("SAAM PATAXO", 14, 15, -22.83, 6),       # ~1 km, 6 nós, sem acento no AIS
+         pos("ARTHUR", 14, 30, -22.822, 3),
+         pos("SAAM CHILE", 14, 30, -22.8207, 0.1)]     # parado junto ao berço: não conta
+    r = e.evidencia_rebocadores(MANR, "PP-1", e.coletor.dt(MANR["pob_final"]), p, GEO, e.coletor.dt(t(20)))
+    assert r["reb_vistos"] == "2" and r["reb_status"] == "corroborada" and r["reb_designados"] == "3"
+    assert r["reb_primeira"] == t(14, 15) and r["reb_ultima"] == t(14, 30)
+
+
+def test_rebocador_parado_nao_corrobora():
+    p = [pos("ARTHUR", 15, 0, -22.8207, 0.2), pos("SAAM CHILE", 15, 0, -22.8207, 0.0)]
+    r = e.evidencia_rebocadores(MANR, "PP-1", e.coletor.dt(MANR["pob_final"]), p, GEO, e.coletor.dt(t(20)))
+    assert r["reb_status"] == "sem corroboração" and r["reb_vistos"] == "0"
+
+
+def test_sem_leitura_dos_rebocadores_e_cobertura():
+    r = e.evidencia_rebocadores(MANR, "PP-1", e.coletor.dt(MANR["pob_final"]), [], GEO, e.coletor.dt(t(20)))
+    assert r["reb_status"] == "sem leitura AIS dos rebocadores"
+
+
+def test_fora_da_janela_e_manobra_futura():
+    longe = [pos("ARTHUR", 10, 0, -22.83, 6)]                  # 5 h antes do POB
+    assert e.evidencia_rebocadores(MANR, "PP-1", e.coletor.dt(MANR["pob_final"]), longe, GEO, e.coletor.dt(t(20)))["reb_status"] == "sem leitura AIS dos rebocadores"
+    assert e.evidencia_rebocadores(MANR, "PP-1", e.coletor.dt(MANR["pob_final"]), longe, GEO, e.coletor.dt(t(12)))["reb_status"] == ""
+    assert e.evidencia_rebocadores(dict(MANR, rebocadores=""), "PP-1", e.coletor.dt(MANR["pob_final"]), [], GEO, e.coletor.dt(t(20)))["reb_status"] == "sem rebocadores informados"
+
+
+def test_rebocadores_fora_da_validacao_de_navio():
+    import ais_validacao as v
+    nomes = v.nomes_rebocadores([dict(rebocadores="SAAM PATAXÓ, ARTHUR")])
+    ps = [dict(nome="SAAM PATAXO"), dict(nome="Arthur "), dict(nome="MADRE DE DEUS")]
+    assert [x["nome"] for x in v.sem_rebocadores(ps, nomes)] == ["MADRE DE DEUS"]

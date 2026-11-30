@@ -292,7 +292,7 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
     </section>
     <section class="panel">
       <h2>Programação × realizado</h2>
-      <p class="sub" style="white-space:normal;margin:0 0 8px">Deslocamento = POB final − POB inicial (positivo = atrasou na programação). A fonte não traz a hora real de início da manobra, então não se calcula “atraso da manobra”; mostram-se a saída da lista da Praticagem (conclusão registrada, leitura a cada ~15 min) e a confirmação pelo AIS, ambas em minutos após o POB final.</p>
+      <p class="sub" style="white-space:normal;margin:0 0 8px">Deslocamento = POB final − POB inicial (positivo = atrasou na programação). A fonte não traz a hora real de início da manobra, então não se calcula “atraso da manobra”; mostram-se a saída da lista da Praticagem (conclusão registrada, leitura a cada ~15 min) e a confirmação pelo AIS, ambas em minutos após o POB final. A linha de rebocadores indica quantos dos designados o AIS viu em movimento (≥ 2 nós) a até 3 km do berço entre 2 h antes e 2 h depois do POB; rebocadores parados junto ao berço não contam.</p>
       <div class="tabela"><table>
         <thead><tr><th>Navio</th><th>Manobra</th><th class="col-x">POB inicial</th><th class="col-x">POB final</th><th class="col-x">Deslocamento</th><th class="col-x">Saiu da lista</th><th class="col-x">AIS</th></tr></thead>
         <tbody id="pTbody"></tbody>
@@ -998,14 +998,17 @@ function desenhaEstadia() {
     const rep = +p.n_reprogramacoes ? ` · ${p.n_reprogramacoes} reprogramaç${+p.n_reprogramacoes === 1 ? "ão" : "ões"}` : "";
     const lista = p.lista_apos_pob_min === "" ? "–" : `${fmt(dt(p.saiu_da_lista_em)).slice(-5)} (${minTxt(p.lista_apos_pob_min)} após o POB)`;
     const ais = p.ais_evento_em ? `${fmt(dt(p.ais_evento_em)).slice(-5)} (${minTxt(p.ais_apos_pob_min)} após o POB)` : "sem AIS";
+    const rb = !p.reb_status ? "" : p.reb_status === "corroborada" || p.reb_status === "sem corroboração"
+      ? `<span class="chip ${p.reb_status === "corroborada" ? "ok" : "warn"}">rebocadores: ${esc(p.reb_status)}</span><div class="sub">${p.reb_vistos}/${p.reb_designados} em movimento junto ao berço${p.reb_primeira ? ` · ${fmt(dt(p.reb_primeira)).slice(-5)} a ${fmt(dt(p.reb_ultima)).slice(-5)}` : ""}</div>`
+      : `<span class="chip neutro">rebocadores: ${esc(p.reb_status)}</span>`;
     return `<tr><td><b>${esc(p.navio)}</b><div class="sub">${esc(p.berco)} · ${p.movimento === "E" ? "entrada" : "saída"}</div>${chipSituacao(p.situacao)}
-      <div class="mob">POB ${fmt(dt(p.pob_final), true)} · ${desl}${rep}<br>Lista: ${lista}<br>AIS: ${ais}</div></td>
+      <div class="mob">POB ${fmt(dt(p.pob_final), true)} · ${desl}${rep}<br>Lista: ${lista}<br>AIS: ${ais}<br>${rb}</div></td>
       <td>${p.movimento === "E" ? "entrada" : "saída"}</td>
       <td class="col-x num">${fmt(dt(p.pob_inicial), true)}</td>
       <td class="col-x num">${fmt(dt(p.pob_final), true)}</td>
       <td class="col-x num">${desl}${rep}</td>
       <td class="col-x num">${lista}</td>
-      <td class="col-x num">${ais}</td></tr>`; }).join("")
+      <td class="col-x num">${ais}${rb ? "<div>" + rb + "</div>" : ""}</td></tr>`; }).join("")
     : '<tr><td colspan="7" class="vazio">Nenhuma manobra no período.</td></tr>';
   const [de, at] = per;
   $("#eResumo").textContent = `${eVisiveis.length} estadia(s) e ${pVisiveis.length} manobra(s)` + (de === null && at === null ? ` desde ${fmt(dt(DADOS.inicio_coleta), true)} (início da coleta).` : ` entre ${$("#eDe").value ? fmt(new Date(de), true).slice(0, 10) : "o início"} e ${$("#eAte").value ? fmt(new Date(at - 864e5), true).slice(0, 10) : "hoje"}.`);
@@ -1023,8 +1026,8 @@ function baixaCsv(cab, linhas, nome) {
 }
 $("#eCsv").addEventListener("click", () => baixaCsv(["berco", "navio", "imo", "entrada_pob", "saida_pob", "horas_atracado", "tempo_tipo", "ais_atracou_em", "ais_antes_visto_em", "manobra_entrada_min", "faixa_entrada_min", "ais_saiu_em", "manobra_saida_min", "status_ais"],
   eVisiveis.map(e => ["berco", "navio", "imo", "entrada_pob", "saida_pob", "horas_atracado", "tempo_tipo", "ais_atracou_em", "ais_antes_visto_em", "manobra_entrada_min", "faixa_entrada_min", "ais_saiu_em", "manobra_saida_min", "status_ais"].map(c => e[c])), "estadias"));
-$("#pCsv").addEventListener("click", () => baixaCsv(["id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final", "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min", "ais_evento_em", "ais_apos_pob_min"],
-  pVisiveis.map(p => ["id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final", "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min", "ais_evento_em", "ais_apos_pob_min"].map(c => p[c])), "programacao"));
+$("#pCsv").addEventListener("click", () => baixaCsv(["id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final", "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min", "ais_evento_em", "ais_apos_pob_min", "reb_designados", "reb_vistos", "reb_primeira", "reb_ultima", "reb_status"],
+  pVisiveis.map(p => ["id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final", "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min", "ais_evento_em", "ais_apos_pob_min", "reb_designados", "reb_vistos", "reb_primeira", "reb_ultima", "reb_status"].map(c => p[c])), "programacao"));
 
 // ---- Aba Maré
 let mHoras = 36;

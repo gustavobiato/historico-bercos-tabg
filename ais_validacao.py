@@ -32,6 +32,26 @@ def norm_nome(n: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", (n or "").upper())
 
 
+def chave_nome(n: str) -> str:
+    """Nome sem acento e sem pontuação (o AIS escreve "SAAM PATAXO"; a Praticagem, "SAAM PATAXÓ")."""
+    return norm_nome(coletor.sem_acento(n or ""))
+
+
+def nomes_rebocadores(manobras: list[dict]) -> set[str]:
+    """Rebocadores designados em qualquer manobra (lista da Praticagem). Servem de evidência de manobra,
+    mas não contam como navio no berço."""
+    return {chave_nome(x) for m in manobras for x in (m.get("rebocadores") or "").split(",") if chave_nome(x)}
+
+
+def sem_rebocadores(posicoes: list[dict], nomes: set[str]) -> list[dict]:
+    return [p for p in posicoes if chave_nome(p.get("nome", "")) not in nomes]
+
+
+def posicoes_navios() -> list[dict]:
+    """Posições AIS sem os rebocadores conhecidos."""
+    return sem_rebocadores(coletor.ler_csv(ARQ_AIS_POS), nomes_rebocadores(coletor.ler_csv(coletor.ARQ_MANOBRAS)))
+
+
 def mesmo_navio(a: str, b: str) -> bool:
     a, b = norm_nome(a), norm_nome(b)
     return bool(a and b and (a == b or (min(len(a), len(b)) >= 4 and (a in b or b in a))))
@@ -114,7 +134,7 @@ def validar(situacao: list[dict], agora: datetime) -> list[dict]:
     if not geofences:
         return []
     navios = {r["mmsi"]: r for r in coletor.ler_csv(ARQ_AIS_NAVIOS)}
-    posicoes = coletor.ler_csv(ARQ_AIS_POS)
+    posicoes = posicoes_navios()
     parados = parados_por_berco(posicoes, geofences)
     ultimo_periodo: dict[str, dict] = {}
     for per in periodos(posicoes, geofences, navios):
@@ -165,4 +185,4 @@ def periodos_atuais() -> list[dict]:
     if not geofences:
         return []
     navios = {r["mmsi"]: r for r in coletor.ler_csv(ARQ_AIS_NAVIOS)}
-    return periodos(coletor.ler_csv(ARQ_AIS_POS), geofences, navios)
+    return periodos(posicoes_navios(), geofences, navios)

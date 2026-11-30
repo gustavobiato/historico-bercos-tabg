@@ -25,6 +25,12 @@ ARQ_PROGRAMACAO = DIR_DADOS / "programacao.csv"
 # Janela, em torno do POB, em que um período de AIS é aceito como o mesmo evento.
 JANELA_ANTES = timedelta(hours=6)
 JANELA_DEPOIS = timedelta(hours=24)
+# Evidência por rebocadores: designado na manobra, visto em movimento (>= REB_SOG nós) a até REB_RAIO_M do berço,
+# entre POB - 2 h e POB + 2 h. Parado perto do berço não conta: eles ficam fundeados/amarrados ali.
+REB_ANTES, REB_DEPOIS = timedelta(hours=2), timedelta(hours=2)
+REB_RAIO_M = 3000
+REB_SOG = 2.0
+REB_MINIMO = 2          # nº de rebocadores distintos vistos para considerar a manobra corroborada
 # Só para sinalizar inconsistência entre fontes: AIS parado/saindo antes do POB por mais que isto.
 TOLERANCIA_AIS = timedelta(minutes=60)
 
@@ -37,6 +43,7 @@ CAMPOS_PROGRAMACAO = [
     "id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final",
     "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min",
     "ais_evento_em", "ais_apos_pob_min",
+    "reb_designados", "reb_vistos", "reb_primeira", "reb_ultima", "reb_status",
 ]
 
 
@@ -131,7 +138,48 @@ def estadias(ocupacao: list[dict], manobras: list[dict], periodos: list[dict]) -
     return saida
 
 
-def programacao(manobras: list[dict], periodos: list[dict]) -> list[dict]:
+def evidencia_rebocadores(m: dict, berco: str, pob: datetime, posicoes: list[dict], geofences: list[dict],
+                          agora: datetime | None) -> dict:
+    """Rebocadores designados na manobra que o AIS viu em movimento junto ao berço perto do POB."""
+    nomes = [x.strip() for x in (m.get("rebocadores") or "").split(",") if x.strip()]
+    r = dict(reb_designados=str(len(nomes)), reb_vistos="", reb_primeira="", reb_ultima="", reb_status="")
+    geo = next((g for g in geofences if g["berco"] == berco), None)
+    if agora is not None and pob > agora:
+        return r                                   # manobra futura: ainda não há o que corroborar
+    if not nomes:
+        r["reb_status"] = "sem rebocadores informados"
+        return r
+    if geo is None:
+        r["reb_status"] = "berço sem geofence"
+        return r
+    chaves = {ais_validacao.chave_nome(n): n for n in nomes}
+    vistos, leituras, lidos = set(), [], 0
+    for p in posicoes:
+        k = ais_validacao.chave_nome(p.get("nome", ""))
+        d = coletor.dt(p["lido_em"])
+        if k not in chaves or d is None or not (pob - REB_ANTES <= d <= pob + REB_DEPOIS):
+            continue
+        lidos += 1
+        try:
+            sog = float(p["sog"] or 0)
+            dist = ais_validacao.distancia_m(float(p["lat"]), float(p["lon"]), float(geo["lat"]), float(geo["lon"]))
+        except (ValueError, KeyError):
+            continue
+        if sog >= REB_SOG and dist <= REB_RAIO_M:
+            vistos.add(k)
+            leituras.append(p["lido_em"])
+    r["reb_vistos"] = str(len(vistos))
+    if leituras:
+        r["reb_primeira"], r["reb_ultima"] = min(leituras), max(leituras)
+    if not lidos:
+        r["reb_status"] = "sem leitura AIS dos rebocadores"      # cobertura, não evidência contra
+        return r
+    r["reb_status"] = "corroborada" if len(vistos) >= min(REB_MINIMO, len(nomes)) else "sem corroboração"
+    return r
+
+
+def programacao(manobras: list[dict], periodos: list[dict], posicoes: list[dict] | None = None,
+                geofences: list[dict] | None = None, agora: datetime | None = None) -> list[dict]:
     saida = []
     for m in manobras:
         ini, fim = coletor.dt(m.get("pob_inicial", "")), coletor.dt(m.get("pob_final", ""))
@@ -152,7 +200,8 @@ def programacao(manobras: list[dict], periodos: list[dict]) -> list[dict]:
             deslocamento_min=_min(ini, fim), n_reprogramacoes=m.get("n_reprogramacoes", "0"),
             saiu_da_lista_em=m.get("saiu_da_lista_em", "") if realizada else "",
             lista_apos_pob_min=_min(fim, lista) if realizada else "",
-            ais_evento_em=ais.isoformat() if ais else "", ais_apos_pob_min=_min(fim, ais)))
+            ais_evento_em=ais.isoformat() if ais else "", ais_apos_pob_min=_min(fim, ais),
+            **evidencia_rebocadores(m, berco, fim, posicoes or [], geofences or [], agora)))
     saida.sort(key=lambda r: r["pob_final"], reverse=True)
     return saida
 
@@ -162,5 +211,6 @@ def gravar(est: list[dict], prog: list[dict]) -> None:
     coletor.gravar_csv(ARQ_PROGRAMACAO, CAMPOS_PROGRAMACAO, prog)
 
 
-def calcular(ocupacao: list[dict], manobras: list[dict], periodos: list[dict]) -> tuple[list[dict], list[dict]]:
-    return estadias(ocupacao, manobras, periodos), programacao(manobras, periodos)
+def calcular(ocupacao: list[dict], manobras: list[dict], periodos: list[dict], posicoes: list[dict] | None = None,
+             geofences: list[dict] | None = None, agora: datetime | None = None) -> tuple[list[dict], list[dict]]:
+    return estadias(ocupacao, manobras, periodos), programacao(manobras, periodos, posicoes, geofences, agora)
