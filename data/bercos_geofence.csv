@@ -1,5 +1,6 @@
 berco,lat,lon,raio_m,fonte
-PG-2,-22.78188,-43.13239,80,AIS EXPERIENCE (1 leitura; confirmar)
+PP-1,-22.82066,-43.15249,60,AIS MADRE DE DEUS (17 leituras) e PIS RINJANI (2); IMO e calado conferem com a praticagem; confirmado
+PP-2,-22.81934,-43.15322,60,AIS MADRE DE DEUS (2 leituras; painel indica PP-2 desde 30/11 12:00; confirmar com 2º navio)
 PS-1,-22.80535,-43.15069,60,AIS DELOS C (2 leituras)
 PS-2,-22.80518,-43.15126,60,AIS TARUCA (3 leituras)
-PP-1,-22.82066,-43.15249,60,AIS MADRE DE DEUS (17 leituras) e PIS RINJANI (2); IMO e calado conferem com a praticagem; confirmado
+PG-2,-22.78188,-43.13239,80,AIS EXPERIENCE (1 leitura; confirmar)

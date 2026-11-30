@@ -1,7 +1,7 @@
 berco,navio,imo,entrada_pob,saida_pob,horas_atracado,tempo_tipo,ais_atracou_em,ais_antes_visto_em,manobra_entrada_min,faixa_entrada_min,ais_saiu_em,manobra_saida_min,status_ais
 PS-1,ARCTOS,9829409,2026-12-01T07:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
 PP-1,PIS RINJANI,9792864,2026-11-30T15:00:00-03:00,,,parcial (em andamento),2026-11-30T16:45:29-03:00,2026-11-30T16:15:26-03:00,105,30,,,coerente
-PP-2,MADRE DE DEUS,9492050,2026-11-30T12:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
+PP-2,MADRE DE DEUS,9492050,2026-11-30T12:00:00-03:00,,,parcial (em andamento),2026-11-30T17:00:37-03:00,,301,,,,coerente
 PP-1,MADRE DE DEUS,9492050,2026-11-29T05:00:00-03:00,2026-11-30T12:00:00-03:00,31.0,completo,2026-11-29T11:15:25-03:00,,375,,2026-11-30T17:00:37-03:00,301,coerente
 PP-1,RIO GRANDE,9492062,,2026-11-29T00:00:00-03:00,,parcial (entrada antes da coleta),,,,,,,sem AIS
 PG-2,EXPERIENCE,9638525,2026-11-28T18:22:19-03:00,,,"parcial (em andamento, entrada antes da coleta)",,,,,,,sem AIS
