@@ -14,3 +14,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-11-30T10:00:40-03:00,9331402_S_2026-11-30T07:00,TARUCA,S,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-11-30T13:30:30-03:00,9792864_E_2026-11-30T15:00,PIS RINJANI,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE, SAAM HOLANDA"
 2026-11-30T14:00:45-03:00,9492050_M_2026-11-30T12:00,MADRE DE DEUS,M,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-11-30T17:00:33-03:00,9792864_E_2026-11-30T15:00,PIS RINJANI,E,saiu da lista,situacao_lista,na lista,saiu da lista
