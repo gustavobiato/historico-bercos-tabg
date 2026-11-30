@@ -2,4 +2,4 @@ berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_
 PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-11-30T09:00:42-03:00,2026-11-29T10:44:03-03:00,,16 leitura(s) AIS do navio no berço.
 PS-1,confirmado,DELOS C,DELOS C,1058341,8.3,2026-11-30T10:15:30-03:00,2026-11-29T13:00:41-03:00,,20 leitura(s) AIS do navio no berço.
 PS-2,livre confirmado,,,,,,,,
-PP-1,confirmado,MADRE DE DEUS,MADRE DE DEUS,9492050,14.6,2026-11-30T10:15:30-03:00,2026-11-29T11:15:25-03:00,,17 leitura(s) AIS do navio no berço.
+PP-1,divergente,,SAAM HOLANDA,9746877,5.2,2026-11-30T12:00:39-03:00,2026-11-30T12:00:39-03:00,,"Painel indica berço livre, mas o AIS vê um navio parado."
