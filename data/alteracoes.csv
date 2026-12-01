@@ -19,3 +19,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-11-30T17:15:23-03:00,9829409_E_2026-12-01T07:00,ARCTOS,E,nova manobra,pob_final,,2026-12-01T07:00:00-03:00
 2026-11-30T18:30:29-03:00,1058341_S_2026-12-01T05:00,DELOS C,S,alteração de dado,cal,"11,00","10,00"
 2026-11-30T21:15:22-03:00,1058341_S_2026-12-01T05:00,DELOS C,S,rebocadores designados,rebocadores,,"SAAM PARECI, ARTHUR, SAAM CHILE"
+2026-11-30T21:30:29-03:00,9829409_E_2026-12-01T07:00,ARCTOS,E,rebocadores designados,rebocadores,,"SAAM PARECI, ARTHUR, SAAM CHILE"
