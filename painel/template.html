@@ -108,11 +108,14 @@ td.num { font-variant-numeric: tabular-nums; }
 .mob { display: none; margin-top: 4px; font-size: 12px; color: var(--text-secondary); white-space: normal; }
 .mob .chip { margin-top: 4px; }
 @media (max-width: 640px) {
-  .col-x { display: none; }
+  .col-x, .col-ag { display: none; }
   .mob { display: block; }
   td { white-space: normal; }
 }
 details.rebd { margin-top: 8px; }
+.reb-n { white-space: normal; min-width: 96px; max-width: 120px; font-size: 11.5px; line-height: 1.3; }
+.reb-par > div { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: flex-start; }
+.reb-par details.rebd { margin: 0 0 2px; }
 tr.semb > td { border-bottom: 0; }
 tr.rebrow > td { padding-top: 0; white-space: normal; }
 tr.rebrow details.rebd { margin: 0 0 4px; }
@@ -914,25 +917,24 @@ function desenhaHistorico() {
       const calx = [ent.cal && "ch. " + cal(ent.cal), sai.cal && "saída " + cal(sai.cal)].filter(Boolean).join(" · ") || "–";
       const ag = sai.agencia || ent.agencia || "–";
       const rEnt = nomesTugs(ent), rSai = nomesTugs(sai);
-      const rebCel = (rEnt || rSai) ? [rEnt && `<div><span class="sub">Entrada</span> ${rEnt}</div>`, rSai && `<div><span class="sub">Saída</span> ${rSai}</div>`].filter(Boolean).join("") : "–";
-      const rebLinha = (rEnt || rSai) ? `<tr class="rebrow"><td colspan="8">${rebHTML(ent, "Rebocadores da entrada")}${rebHTML(sai, "Rebocadores da saída")}</td></tr>` : "";
+      const rebLinha = (rEnt || rSai) ? `<tr class="rebrow"><td colspan="8" class="reb-par"><div>${rebHTML(ent, "Detalhe TUGs atracação")}${rebHTML(sai, "Detalhe TUGs desatracação")}</div></td></tr>` : "";
       const rebMob = (rEnt || rSai) ? `<br>Rebocadores: ${rEnt ? "entrada " + rEnt : ""}${rEnt && rSai ? " · " : ""}${rSai ? "saída " + rSai : ""}` : "";
       return `<tr>
-        <td><b>${esc(o.navio)}</b>${o.imo ? `<div class="sub">IMO ${esc(o.imo)}</div>` : ""}${o.observacao ? `<div class="sub">${esc(o.observacao)}</div>` : ""}
+        <td><b>${esc(o.navio)}</b>${o.imo ? `<div class="sub">IMO ${esc(o.imo)}</div>` : ""}<div class="sub col-ag">Agência ${esc(ag)}</div>${o.observacao ? `<div class="sub">${esc(o.observacao)}</div>` : ""}
           <div class="mob">Saída: ${fim ? fmt(fim, true) : "–"} · ${perm}<br>Calado ${calx} · ${esc(ag)}${rebMob}<br>${chipSituacao(sit)}</div></td>
         <td class="num">${ini ? fmt(ini, true) : "antes da coleta"}</td>
         <td class="num col-x">${fim ? fmt(fim, true) : (ini && !prev ? "atracado" : "–")}</td>
         <td class="num col-x">${perm}</td>
         <td class="col-x">${calx}</td>
-        <td class="col-x">${esc(ag)}</td>
-        <td class="col-x" style="white-space:normal;min-width:110px;max-width:130px;font-size:11.5px">${rebCel}</td>
+        <td class="col-x reb-n">${rEnt || "–"}</td>
+        <td class="col-x reb-n">${rSai || "–"}</td>
         <td class="col-x">${chipSituacao(sit)}</td></tr>${rebLinha}`;
     }).join("");
     return `<section class="panel hist-berco">
       <div class="hist-cab"><h2 style="margin:0">${esc(b)}</h2>
         <span class="rs">${terminalDe(b)} · ${ps.length} ocupaç${ps.length === 1 ? "ão" : "ões"}${horas ? " · " + durTxt(horas) + " atracado" : ""}</span></div>
       ${ps.length ? `<div class="tabela"><table>
-        <thead><tr><th>Navio</th><th>Entrada</th><th class="col-x">Saída</th><th class="col-x">Permanência</th><th class="col-x">Calado</th><th class="col-x">Agência</th><th class="col-x">Rebocadores</th><th class="col-x">Situação</th></tr></thead>
+        <thead><tr><th>Navio</th><th>Entrada</th><th class="col-x">Saída</th><th class="col-x">Permanência</th><th class="col-x">Calado</th><th class="col-x">TUGs atracação</th><th class="col-x">TUGs desatracação</th><th class="col-x">Situação</th></tr></thead>
         <tbody>${linhas}</tbody></table></div>` : '<p class="vazio">Nenhuma ocupação registrada.</p>'}</section>`;
   }).join("");
   const [de, at] = per;
@@ -947,7 +949,7 @@ $("#hPreset").addEventListener("click", e => { const b = e.target.closest("butto
   desenhaHistorico(); });
 ["hDe", "hAte"].forEach(id => $("#" + id).addEventListener("change", () => { hPresetAtual = ""; desenhaHistorico(); }));
 $("#hCsv").addEventListener("click", () => {
-  const cab = ["berco", "navio", "imo", "entrada", "saida", "horas_atracado", "calado_chegada", "calado_saida", "agencia", "rebocadores_entrada", "rebocadores_saida", "situacao"];
+  const cab = ["berco", "navio", "imo", "entrada", "saida", "horas_atracado", "calado_chegada", "calado_saida", "agencia", "tugs_atracacao", "tugs_desatracacao", "situacao"];
   const q = qcsv;
   const linhas = hVisiveis.slice().sort((a, b) => (a.entrada_pob || "").localeCompare(b.entrada_pob || "")).map(o => {
     const ent = MAN[o.id_entrada] || {}, sai = MAN[o.id_saida] || {};
