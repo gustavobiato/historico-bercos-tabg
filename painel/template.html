@@ -113,6 +113,8 @@ td.num { font-variant-numeric: tabular-nums; }
   td { white-space: normal; }
 }
 details.rebd { margin-top: 8px; }
+.tg { position: relative; padding-left: 10px; }
+.tg::before { content: "•"; position: absolute; left: 0; }
 .reb-n { white-space: normal; min-width: 96px; max-width: 120px; font-size: 11.5px; line-height: 1.3; }
 .reb-par > div { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: flex-start; }
 .reb-par details.rebd { margin: 0 0 2px; }
@@ -429,7 +431,7 @@ function rebHTML(m, rotulo, aberto) {
     </div></details>`;
 }
 const nomesTugs = m => tugsDe(m).map(t => esc(t.nome)).join(", ");
-const nomesTugsLinhas = m => tugsDe(m).map(t => esc(t.nome)).join("<br>");
+const nomesTugsLinhas = m => tugsDe(m).map(t => `<div class="tg">${esc(t.nome)}</div>`).join("");
 const NOME_CAMPO = { cal: "calado", agencia: "agência", rb: "rebocadores", emp_rb: "empresa de reboque", navio: "nome do navio" };
 
 function chipSituacao(s) {
@@ -919,7 +921,7 @@ function desenhaHistorico() {
       const ag = sai.agencia || ent.agencia || "–";
       const rEnt = nomesTugs(ent), rSai = nomesTugs(sai);
       const rebLinha = (rEnt || rSai) ? `<tr class="rebrow"><td colspan="8" class="reb-par"><div>${rebHTML(ent, "Detalhe TUGs atracação")}${rebHTML(sai, "Detalhe TUGs desatracação")}</div></td></tr>` : "";
-      const rebMob = (rEnt || rSai) ? `<br>TUGs atracação: ${rEnt ? "<br>" + nomesTugsLinhas(ent) : "–"}<br>TUGs desatracação: ${rSai ? "<br>" + nomesTugsLinhas(sai) : "–"}` : "";
+      const rebMob = (rEnt || rSai) ? `<br>TUGs atracação: ${rEnt ? nomesTugsLinhas(ent) : "–"}<br>TUGs desatracação: ${rSai ? nomesTugsLinhas(sai) : "–"}` : "";
       return `<tr>
         <td><b>${esc(o.navio)}</b>${o.imo ? `<div class="sub">IMO ${esc(o.imo)}</div>` : ""}<div class="sub col-ag">Agência ${esc(ag)}</div>${o.observacao ? `<div class="sub">${esc(o.observacao)}</div>` : ""}
           <div class="mob">Saída: ${fim ? fmt(fim, true) : "–"} · ${perm}<br>Calado ${calx} · ${esc(ag)}${rebMob}<br>${chipSituacao(sit)}</div></td>
