@@ -31,3 +31,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-02T03:30:29-03:00,9792864_S_2026-12-02T05:00,PIS RINJANI,S,alteração de dado,cal,"14,80","14,05"
 2026-12-02T07:30:30-03:00,9792864_S_2026-12-02T05:00,PIS RINJANI,S,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-02T17:00:31-03:00,9598256_E_2026-12-03T05:00,EAGLE PARAIBA,E,nova manobra,pob_final,,2026-12-03T05:00:00-03:00
+2026-12-02T17:15:29-03:00,9309215_E_2026-12-03T10:00,SAN ANDRES IV,E,nova manobra,pob_final,,2026-12-03T10:00:00-03:00
