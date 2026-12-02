@@ -129,6 +129,27 @@ def periodos(posicoes: list[dict], geofences: list[dict], navios: dict) -> list[
     return saida
 
 
+def leitura_obsoleta(berco: str, ult: dict, per: dict | None, manobras: list[dict], navios: dict) -> str:
+    """Explica por que a última leitura parada no berço já não vale (texto vazio = vale).
+
+    1) o AIS viu o mesmo navio fora do berço depois dela; ou
+    2) a Praticagem registra a saída desse navio depois dela (a leitura é anterior ao prático de saída).
+    """
+    hora = lambda x: coletor.dt(x).strftime("%d/%m %H:%M")  # noqa: E731
+    if per and per["mmsi"] == ult["mmsi"] and per["fim"] == "saiu" and per["ate"] == ult["lido_em"]:
+        return (f"O AIS viu o navio sair do berço às {hora(per['saiu_visto_em'])}; "
+                f"a leitura parado de {hora(ult['lido_em'])} não vale mais.")
+    nome = (ult.get("nome") or navios.get(ult["mmsi"], {}).get("nome") or "").strip()
+    t_ult = coletor.dt(ult["lido_em"])
+    for m in manobras:
+        pob = coletor.dt(m.get("pob_final", ""))
+        if m.get("berco_saida") == berco and m.get("situacao", "").startswith("realizada") and pob and t_ult \
+                and pob > t_ult and mesmo_navio(m.get("navio", ""), nome):
+            return (f"A última leitura parado ({hora(ult['lido_em'])}) é anterior à saída registrada pela "
+                    f"Praticagem ({hora(m['pob_final'])}); ainda sem leitura posterior.")
+    return ""
+
+
 def validar(situacao: list[dict], agora: datetime) -> list[dict]:
     geofences = coletor.ler_csv(ARQ_GEOFENCE)
     if not geofences:
@@ -140,6 +161,7 @@ def validar(situacao: list[dict], agora: datetime) -> list[dict]:
     for per in periodos(posicoes, geofences, navios):
         ultimo_periodo[per["berco"]] = per
     sit = {s["berco"]: s for s in situacao}
+    manobras = coletor.ler_csv(coletor.ARQ_MANOBRAS)
     saida = []
     for g in geofences:
         b = g["berco"]
@@ -150,6 +172,9 @@ def validar(situacao: list[dict], agora: datetime) -> list[dict]:
         fresco = bool(ult and coletor.dt(ult["lido_em"]) and agora - coletor.dt(ult["lido_em"]) <= FRESCOR)
         linha = dict(berco=b, navio_painel=painel, navio_ais="", imo_ais="", calado_ais="", visto_em="", desde_ais="", saida_ais="", detalhe="")
         per = ultimo_periodo.get(b)
+        obsoleta = leitura_obsoleta(b, ult, per, manobras, navios) if ult else ""
+        if obsoleta and fresco:
+            fresco = False                      # a última leitura parada é anterior à saída do navio: não vale como ocupação atual
         if painel and per and per["fim"] == "saiu" and mesmo_navio(painel, per["navio"]):
             linha.update(status="saiu", navio_ais=per["navio"], imo_ais=per["imo"], calado_ais=per["calado_ais"], visto_em=per["ate"],
                          desde_ais=per["desde"], saida_ais=per["saiu_visto_em"],
@@ -167,6 +192,9 @@ def validar(situacao: list[dict], agora: datetime) -> list[dict]:
                 linha.update(status="divergente", detalhe=f"Painel: {painel}. AIS: {nome or ult['mmsi']}.")
         elif painel:
             linha.update(status="sem sinal", detalhe="Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).")
+        elif obsoleta and not painel:
+            visto_saindo = obsoleta.startswith("O AIS viu")
+            linha.update(status="livre confirmado" if visto_saindo else "sem sinal", detalhe=obsoleta)
         else:
             linha.update(status="livre confirmado" if leituras else "sem sinal", detalhe="")
         saida.append(linha)

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   coletar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +40,7 @@ jobs:
         continue-on-error: true
         env:
           AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
+          AIS_DURACAO_S: "420"   # janela de escuta (s); 7 min cabem nos 15 min entre coletas
         run: python ais_coletor.py
 
       - name: Coletar tempo e mar (Open-Meteo, opcional)

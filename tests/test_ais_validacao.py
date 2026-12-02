@@ -35,7 +35,7 @@ def test_parados_ignora_navio_em_movimento():
     assert [p["mmsi"] for p in r["PS-2"]] == ["1"]
 
 
-def _rodar(monkeypatch, tmp_path, situacao, posicoes, navios=()):
+def _rodar(monkeypatch, tmp_path, situacao, posicoes, navios=(), manobras=()):
     import csv
     def grava(nome, campos, linhas):
         with (tmp_path / nome).open("w", newline="") as f:
@@ -46,6 +46,8 @@ def _rodar(monkeypatch, tmp_path, situacao, posicoes, navios=()):
     monkeypatch.setattr(v, "ARQ_GEOFENCE", tmp_path / "g.csv")
     monkeypatch.setattr(v, "ARQ_AIS_POS", tmp_path / "p.csv")
     monkeypatch.setattr(v, "ARQ_AIS_NAVIOS", tmp_path / "n.csv")
+    grava("m.csv", coletor.CAMPOS_MANOBRAS, [{c: "" for c in coletor.CAMPOS_MANOBRAS} | m for m in manobras])
+    monkeypatch.setattr(coletor, "ARQ_MANOBRAS", tmp_path / "m.csv")
     agora = datetime(2026, 11, 29, 13, 0, tzinfo=coletor.TZ)
     return {r["berco"]: r for r in v.validar(situacao, agora)}
 
@@ -102,3 +104,24 @@ def test_status_saiu_quando_ais_ve_navio_deixar_o_berco(monkeypatch, tmp_path):
     pos = [_p("9", "TARUCA", "09:00"), _p("9", "TARUCA", "10:00"), _p("9", "TARUCA", "12:00", "-22.80100", "-43.15100") | {"sog": "4"}]
     r = _rodar(monkeypatch, tmp_path, [{"berco": "PS-2", "status": "ocupado", "navio": "TARUCA"}], pos)
     assert r["PS-2"]["status"] == "saiu" and r["PS-2"]["saida_ais"].endswith("12:00:00-03:00")
+
+
+def _fora(h):   # leitura do mesmo navio longe do berço
+    return _p("9", "TARUCA", h, lat="-22.85", lon="-43.15") | {"sog": "8"}
+
+
+def test_leitura_parada_anterior_a_saida_vista_pelo_ais_nao_conta(monkeypatch, tmp_path):
+    r = _rodar(monkeypatch, tmp_path, [{"berco": "PS-2", "status": "livre"}], [_p("9", "TARUCA", "10:00"), _fora("12:00")])
+    assert r["PS-2"]["status"] == "livre confirmado" and "sair do berço" in r["PS-2"]["detalhe"]
+
+
+def test_leitura_anterior_a_saida_da_praticagem_nao_gera_divergencia(monkeypatch, tmp_path):
+    man = [dict(id="s", navio="TARUCA", movimento="S", berco_saida="PS-2", situacao="realizada (provável)", pob_final="2026-11-29T12:30:00-03:00")]
+    r = _rodar(monkeypatch, tmp_path, [{"berco": "PS-2", "status": "livre"}], [_p("9", "TARUCA", "12:00")], manobras=man)
+    assert r["PS-2"]["status"] == "sem sinal" and "anterior à saída registrada pela Praticagem" in r["PS-2"]["detalhe"]
+
+
+def test_leitura_posterior_a_saida_da_praticagem_continua_divergente(monkeypatch, tmp_path):
+    man = [dict(id="s", navio="TARUCA", movimento="S", berco_saida="PS-2", situacao="realizada (provável)", pob_final="2026-11-29T11:00:00-03:00")]
+    r = _rodar(monkeypatch, tmp_path, [{"berco": "PS-2", "status": "livre"}], [_p("9", "TARUCA", "12:00")], manobras=man)
+    assert r["PS-2"]["status"] == "divergente"

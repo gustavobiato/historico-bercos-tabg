@@ -22,7 +22,7 @@ ARQ_NAVIOS = DIR / "ais_navios.csv"
 URL = "wss://stream.aisstream.io/v0/stream"
 # Caixa [lat, lon] de dois cantos: parte interna da Baía de Guanabara (Ilha d'Água, Píer de GNL, Ilha do Governador)
 CAIXA = json.loads(os.environ.get("AIS_CAIXA", "[[-22.88,-43.27],[-22.72,-43.08]]"))
-DURACAO_S = int(os.environ.get("AIS_DURACAO_S", "200"))
+DURACAO_S = int(os.environ.get("AIS_DURACAO_S", "420"))
 CAMPOS_POS = ["lido_em", "mmsi", "nome", "lat", "lon", "sog", "status_nav", "hora_utc"]
 CAMPOS_NAVIOS = ["mmsi", "imo", "nome", "calado", "destino", "visto_em"]
 
