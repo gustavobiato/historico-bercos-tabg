@@ -1,5 +1,5 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
-PP-1,divergente,,PIS RINJANI,9792864,14.7,2026-12-02T04:30:33-03:00,2026-11-30T16:45:29-03:00,,"Painel indica berço livre, mas o AIS vê um navio parado."
+PP-1,divergente,,PIS RINJANI,9792864,14.7,2026-12-02T05:30:33-03:00,2026-11-30T16:45:29-03:00,,"Painel indica berço livre, mas o AIS vê um navio parado."
 PP-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 01/12 18:00; a leitura parado de 01/12 16:00 não vale mais.
 PS-1,confirmado,ARCTOS,ARCTOS,9829409,7.4,2026-12-02T04:00:38-03:00,2026-12-01T08:15:42-03:00,,22 leitura(s) AIS do navio no berço.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 30/11 07:15; a leitura parado de 30/11 05:30 não vale mais.
