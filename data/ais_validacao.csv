@@ -1,5 +1,5 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
-PP-1,confirmado,PIS RINJANI,PIS RINJANI,9792864,12.5,2026-12-01T20:45:26-03:00,2026-11-30T16:45:29-03:00,,34 leitura(s) AIS do navio no berço.
+PP-1,confirmado,PIS RINJANI,PIS RINJANI,9792864,12.5,2026-12-01T21:00:38-03:00,2026-11-30T16:45:29-03:00,,35 leitura(s) AIS do navio no berço.
 PP-2,divergente,,MADRE DE DEUS,9492050,14.6,2026-12-01T16:00:37-03:00,2026-11-30T17:00:37-03:00,,"Painel indica berço livre, mas o AIS vê um navio parado."
 PS-1,sem sinal,ARCTOS,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PS-2,livre confirmado,,,,,,,,
