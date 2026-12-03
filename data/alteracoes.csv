@@ -37,3 +37,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-03T07:45:23-03:00,9598256_E_2026-12-03T05:00,EAGLE PARAIBA,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-03T09:30:35-03:00,9309215_E_2026-12-03T10:00,SAN ANDRES IV,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM HOLANDA"
 2026-12-03T10:15:26-03:00,9309215_E_2026-12-03T10:00,SAN ANDRES IV,E,alteração de dado,cal,"4,30","4,20"
+2026-12-03T14:00:50-03:00,9309215_E_2026-12-03T10:00,SAN ANDRES IV,E,saiu da lista,situacao_lista,na lista,saiu da lista
