@@ -1,6 +1,6 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
 PP-1,sem sinal,EAGLE PARAIBA,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PP-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 01/12 18:00; a leitura parado de 01/12 16:00 não vale mais.
-PS-1,confirmado,ARCTOS,ARCTOS,9829409,7.4,2026-12-03T17:30:32-03:00,2026-12-01T08:15:42-03:00,,66 leitura(s) AIS do navio no berço.
-PS-2,confirmado,SAN ANDRES IV,SAN ANDRES IV,9309215,4.3,2026-12-03T17:45:30-03:00,2026-12-03T13:00:39-03:00,,13 leitura(s) AIS do navio no berço.
-PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-03T16:45:30-03:00,2026-11-29T10:44:03-03:00,,93 leitura(s) AIS do navio no berço.
+PS-1,confirmado,ARCTOS,ARCTOS,9829409,7.4,2026-12-03T18:15:34-03:00,2026-12-01T08:15:42-03:00,,67 leitura(s) AIS do navio no berço.
+PS-2,confirmado,SAN ANDRES IV,SAN ANDRES IV,9309215,4.3,2026-12-03T18:15:34-03:00,2026-12-03T13:00:39-03:00,,14 leitura(s) AIS do navio no berço.
+PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-03T18:15:34-03:00,2026-11-29T10:44:03-03:00,,94 leitura(s) AIS do navio no berço.
