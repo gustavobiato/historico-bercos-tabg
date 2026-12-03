@@ -342,12 +342,20 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
   <div id="aba-mare" role="tabpanel" aria-labelledby="tab-mare" hidden>
     <section class="panel">
       <div class="filtros">
-        <h2 style="margin:0;flex:1">Maré · Ilha Fiscal</h2>
-        <div class="seg" id="mPeriodo" role="group" aria-label="Janela">
-          <button data-h="36" aria-pressed="true">36 h</button>
-          <button data-h="72">3 d</button>
-          <button data-h="168">7 d</button>
+        <h2 style="margin:0;flex:1;min-width:150px">Janela de exibição</h2>
+        <div class="seg" id="fJanela" role="group" aria-label="Janela de exibição (maré, vento, ondas e chuva)">
+          <button data-j="P">Passado 72 h</button>
+          <button data-j="24">Agora +24 h</button>
+          <button data-j="48" aria-pressed="true">+48 h</button>
+          <button data-j="72">+72 h</button>
+          <button data-j="M">Máx.</button>
         </div>
+      </div>
+      <div class="sub" id="fResumo"></div>
+    </section>
+    <section class="panel">
+      <div class="filtros">
+        <h2 style="margin:0;flex:1">Maré · Ilha Fiscal</h2>
       </div>
       <div class="sub" id="mResumo"></div>
       <div class="zoomrow" id="zoomM" style="margin-top:8px"></div>
@@ -377,7 +385,6 @@ footer { font-size: 12px; color: var(--text-secondary); text-align: center; padd
       <div class="filtros">
         <h2 style="margin:0;flex:1;min-width:120px">Tempo e mar</h2>
         <div class="seg" id="tPonto" role="group" aria-label="Ponto"></div>
-        <div class="seg" id="tPer" role="group" aria-label="Janela"><button data-d="2">2 d</button><button data-d="7" aria-pressed="true">7 d</button></div>
       </div>
       <div class="sub" id="tQuando"></div>
       <div class="horas" id="tCards" style="margin-top:8px"></div>
@@ -1040,17 +1047,18 @@ $("#pCsv").addEventListener("click", () => baixaCsv(["id", "navio", "imo", "movi
   pVisiveis.map(p => ["id", "navio", "imo", "movimento", "berco", "situacao", "pob_inicial", "pob_final", "deslocamento_min", "n_reprogramacoes", "saiu_da_lista_em", "lista_apos_pob_min", "ais_evento_em", "ais_apos_pob_min", "reb_designados", "reb_vistos", "reb_primeira", "reb_ultima", "reb_status"].map(c => p[c])), "programacao"));
 
 // ---- Aba Maré
-let mHoras = 36;
-const zM = criaZoom(() => {
-  if (mHoras === 36) return [+AGORA - 12 * 36e5, +AGORA + 24 * 36e5];
-  return [+AGORA - 6 * 36e5, +AGORA + (mHoras - 6) * 36e5];
-}, () => desenhaMare());
+// Janela única do Forecast (maré, vento, onda e chuva): horas relativas a "agora" [início, fim].
+// "Máx." = tudo o que há de previsão (+7 d) e do passado guardado (72 h do modelo).
+const JANELAS = { P: [-72, 1, "Passado: últimas 72 h"], 24: [-2, 24, "Agora e próximas 24 h"], 48: [-2, 48, "Agora e próximas 48 h"],
+  72: [-2, 72, "Agora e próximas 72 h"], M: [-72, 168, "Máximo: 72 h passadas e 7 dias à frente"] };
+let fJan = "48";
+const janelaF = () => { const [a, b] = JANELAS[fJan]; return [+AGORA + a * 36e5, +AGORA + b * 36e5]; };
+const zM = criaZoom(janelaF, () => desenhaMare());
 const diaIso = d => { const p = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d); return p; };
 function desenhaMare() {
   const el = $("#mareGraf");
   if (MARE.length < 2) { el.innerHTML = '<p class="vazio">Sem dados de maré carregados.</p>'; return; }
   $("#zoomM").innerHTML = BARRA_ZOOM;
-  $("#mPeriodo").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.h === mHoras)));
   const W = el.clientWidth || 600, H = W < 500 ? 240 : 290, ml = 40, mr = 8, mt = 20, mb = 8;
   const [j0, j1] = zM.janela(), ini = new Date(j0), fim = new Date(j1);
   const x = d => ml + (d - ini) / (fim - ini) * (W - ml - mr);
@@ -1120,8 +1128,7 @@ function desenhaMareTabelas() {
 let tPonto = "Ilha d'Água";
 const PTS = [...new Set(TEMPO.map(r => r.ponto))];
 const rosa = g => g === null ? "" : ["N","NE","L","SE","S","SO","O","NO"][Math.round(g / 45) % 8];
-let tPer = 7;                          // janela padrão: 2 ou 7 dias de previsão
-const zT = criaZoom(() => !PREV.length ? [+AGORA - 48 * 36e5, +AGORA + 36e5] : tPer === 2 ? [+AGORA - 24 * 36e5, +AGORA + 48 * 36e5] : [+AGORA - 48 * 36e5, +AGORA + 168 * 36e5], () => desenhaTempo());
+const zT = criaZoom(() => !PREV.length ? [+AGORA - 48 * 36e5, +AGORA + 36e5] : janelaF(), () => desenhaTempo());
 const KN = 1.852;                       // km/h por nó
 function linhasTempo(el, series, unid, ligar, refs = [], emNos = false) {
   const W = el.clientWidth || 600, H = 180, ml = 36, mr = 8, mt = 10, mb = 22;
@@ -1189,7 +1196,6 @@ function desenhaTempo() {
   const sec = $("#tempoSec");
   if (!TEMPO.length) { sec.hidden = true; return; }
   if (!PTS.includes(tPonto)) tPonto = PTS[0];
-  $("#tPer").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.d === tPer)));
   $("#tPonto").innerHTML = PTS.map(p => `<button data-p="${p}" aria-pressed="${p === tPonto}">${p}</button>`).join("");
   const rs = TEMPO.filter(r => r.ponto === tPonto), u = rs[rs.length - 1];
   const [tp, um, vt, vd, rj, pr, ch, on, per, od, co, tm] = u.v;
@@ -1214,9 +1220,14 @@ function desenhaTempo() {
   const ch7 = pv.reduce((a, r) => a + (r.v[2] || 0), 0), ch48 = pv.filter(r => r.t < +AGORA + 48 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
   if (pv.length) $("#tCards").insertAdjacentHTML("beforeend", c("Chuva próx. 24 h", `${n1(ch24)} mm`) + c("Chuva próx. 48 h", `${n1(ch48)} mm`) + c("Chuva próx. 7 d", `${n1(ch7)} mm`));
 }
-$("#tPer").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; tPer = +b.dataset.d; zT.v = null; desenhaTempo(); });
 $("#tPonto").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; tPonto = b.dataset.p; desenhaTempo(); });
-$("#mPeriodo").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mHoras = +b.dataset.h; zM.v = null; desenhaMare(); });
+function marcaJanela() {
+  $("#fJanela").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.j === fJan)));
+  const [a, z] = janelaF();
+  $("#fResumo").textContent = `${JANELAS[fJan][2]} (${fmt(new Date(a), true)} → ${fmt(new Date(z), true)}). Use o zoom de cada gráfico para detalhar; o dado passado vem do modelo (72 h guardadas) e das leituras coletadas.`;
+}
+$("#fJanela").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; fJan = b.dataset.j; zM.v = null; zT.v = null; marcaJanela(); desenhaMare(); desenhaTempo(); });
+marcaJanela();
 $("#mDia").addEventListener("change", desenhaMareTabelas);
 
 // ---- Histórico das restrições da barra

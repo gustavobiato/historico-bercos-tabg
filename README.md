@@ -142,7 +142,7 @@ No painel, a maré aparece como curva na linha do tempo (linha MARÉ; passe o mo
 
 ## Tempo e mar
 
-A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (modelo Open-Meteo.com, CC BY 4.0) para Ilha Fiscal e Ilha d'Água, lidos a cada coleta em `data/tempo_atual.csv`, com previsão de 7 dias e as 72 h anteriores modeladas em `data/tempo_previsao.csv` (sobrescrita a cada coleta). São valores de modelo, não de sensor local.
+A aba **Forecast** mostra vento, rajada, chuva, onda, corrente e temperatura (modelo Open-Meteo.com, CC BY 4.0) para Ilha Fiscal e Ilha d'Água, lidos a cada coleta em `data/tempo_atual.csv`, com previsão de 7 dias e as 72 h anteriores modeladas em `data/tempo_previsao.csv` (sobrescrita a cada coleta). São valores de modelo, não de sensor local. Um único filtro **Janela de exibição** no topo da aba controla maré, vento, onda e chuva: *Passado 72 h*, *Agora +24 h*, *+48 h* (padrão), *+72 h* e *Máx.* (72 h passadas + 7 dias à frente). O passado só existe a partir do que foi guardado (72 h do modelo e as leituras coletadas desde o início da coleta).
 
 ## Validação pelo AIS
 
