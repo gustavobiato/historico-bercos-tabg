@@ -420,7 +420,9 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const AGORA = new Date(DADOS.gerado_em);
 const MOV = { E: "Entrada", S: "Saída", M: "Mudança" };
 const MAN = Object.fromEntries(DADOS.manobras.map(m => [m.id, m]));
-const cal = v => v ? `${esc(v)} m` : "–";
+const n2 = v => v === null ? "–" : v.toFixed(2).replace(".", ",");   // calado sempre com 2 casas
+const cal2 = v => { const x = num(v); return x === null ? "" : n2(x); };
+const cal = v => cal2(v) ? `${cal2(v)} m` : "–";
 const FAINAS = ["ATR", "DES", "PON", "NAV"];
 const tugsDe = m => { try { return JSON.parse((m && m.rebocadores_detalhe) || "[]"); } catch { return []; } };
 function rebHTML(m, rotulo, aberto) {
@@ -503,8 +505,8 @@ function caladoAis(a, ent, sai) {
   const x = num(a && a.calado_ais); if (x === null) return "";
   const c = num(sai && sai.cal), e = num(ent && ent.cal), ref = c ?? e;
   const dif = ref === null ? null : x - ref;
-  return `${n1(x)} m` + (e !== null ? `<div class="sub">cheg. praticagem ${n1(e)} m</div>` : "") + (c !== null ? `<div class="sub">saída praticagem ${n1(c)} m</div>` : "")
-    + (dif !== null && Math.abs(dif) >= 0.5 ? `<div class="sub" style="color:var(--warning-text)">Δ ${dif > 0 ? "+" : ""}${n1(dif)} m vs ${c !== null ? "saída" : "chegada"} (o calado muda com carga e descarga)</div>` : "");
+  return `${n2(x)} m` + (e !== null ? `<div class="sub">cheg. praticagem ${n2(e)} m</div>` : "") + (c !== null ? `<div class="sub">saída praticagem ${n2(c)} m</div>` : "")
+    + (dif !== null && Math.abs(dif) >= 0.5 ? `<div class="sub" style="color:var(--warning-text)">Δ ${dif > 0 ? "+" : ""}${n2(dif)} m vs ${c !== null ? "saída" : "chegada"} (o calado muda com carga e descarga)</div>` : "");
 }
 const sitPorBerco = Object.fromEntries(DADOS.situacao.map(s => [s.berco, s]));
 $("#cards").innerHTML = DADOS.bercos.map(b => {
@@ -963,7 +965,7 @@ $("#hCsv").addEventListener("click", () => {
   const q = qcsv;
   const linhas = hVisiveis.slice().sort((a, b) => (a.entrada_pob || "").localeCompare(b.entrada_pob || "")).map(o => {
     const ent = MAN[o.id_entrada] || {}, sai = MAN[o.id_saida] || {};
-    return [o.berco, o.navio, o.imo, o.entrada_pob, o.saida_pob, o.horas_atracado, ent.cal, sai.cal, sai.agencia || ent.agencia, (ent.rebocadores || "").replace(/, /g, " / "), (sai.rebocadores || "").replace(/, /g, " / "), o.entrada_situacao || o.saida_situacao].map(q).join(";"); });
+    return [o.berco, o.navio, o.imo, o.entrada_pob, o.saida_pob, o.horas_atracado, cal2(ent.cal), cal2(sai.cal), sai.agencia || ent.agencia, (ent.rebocadores || "").replace(/, /g, " / "), (sai.rebocadores || "").replace(/, /g, " / "), o.entrada_situacao || o.saida_situacao].map(q).join(";"); });
   const blob = new Blob(["\ufeff" + cab.join(";") + "\n" + linhas.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = `historico_bercos_${$("#hDe").value || "inicio"}_${$("#hAte").value || diaStr(AGORA)}.csv`; a.click(); URL.revokeObjectURL(a.href);
