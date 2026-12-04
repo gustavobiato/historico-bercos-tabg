@@ -52,3 +52,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-04T16:45:22-03:00,9492127_E_2026-12-05T05:00,SAO SEBASTIAO,E,nova manobra,pob_final,,2026-12-05T05:00:00-03:00
 2026-12-04T16:45:22-03:00,9836452_E_2026-12-05T14:00,CLYDE,E,nova manobra,pob_final,,2026-12-05T14:00:00-03:00
 2026-12-04T16:45:22-03:00,9453638_E_2026-12-06T12:30,MARLIN,E,nova manobra,pob_final,,2026-12-06T12:30:00-03:00
+2026-12-04T19:45:24-03:00,9598256_S_2026-12-04T17:00,EAGLE PARAIBA,S,saiu da lista,situacao_lista,na lista,saiu da lista
