@@ -1,6 +1,6 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
 PP-1,livre confirmado,,,,,,,,
-PP-2,confirmado,TWEED,TWEED,9865740,7.5,2026-12-04T21:53:19-03:00,2026-12-04T20:30:32-03:00,,4 leitura(s) AIS do navio no berço.
-PS-1,confirmado,ARCTOS,ARCTOS,9829409,10.2,2026-12-04T19:45:29-03:00,2026-12-01T08:15:42-03:00,,100 leitura(s) AIS do navio no berço.
+PP-2,confirmado,TWEED,TWEED,9865740,7.5,2026-12-04T22:01:00-03:00,2026-12-04T20:30:32-03:00,,4 leitura(s) AIS do navio no berço.
+PS-1,confirmado,ARCTOS,ARCTOS,9829409,10.2,2026-12-04T22:01:00-03:00,2026-12-01T08:15:42-03:00,,101 leitura(s) AIS do navio no berço.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 04/12 12:00; a leitura parado de 04/12 08:45 não vale mais.
-PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-04T21:53:19-03:00,2026-11-29T10:44:03-03:00,,135 leitura(s) AIS do navio no berço.
+PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-04T21:30:31-03:00,2026-11-29T10:44:03-03:00,,134 leitura(s) AIS do navio no berço.
