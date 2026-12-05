@@ -57,3 +57,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-04T21:15:21-03:00,9865740_E_2026-12-04T14:30,TWEED,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-04T21:30:27-03:00,9829409_S_2026-12-05T00:00,ARCTOS,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM HOLANDA"
 2026-12-05T01:00:33-03:00,9492127_E_2026-12-05T05:00,SAO SEBASTIAO,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE, SAAM HOLANDA"
+2026-12-05T01:15:27-03:00,9829409_S_2026-12-05T00:00,ARCTOS,S,saiu da lista,situacao_lista,na lista,saiu da lista
