@@ -68,3 +68,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-06T14:45:29-03:00,9453638_E_2026-12-06T12:30,MARLIN,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-06T15:15:22-03:00,9492127_S_2026-12-06T17:00,SAO SEBASTIAO,S,alteração de dado,cal,"8,60","8,70"
 2026-12-06T15:30:34-03:00,9492127_S_2026-12-06T17:00,SAO SEBASTIAO,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE, SAAM HOLANDA"
+2026-12-06T18:15:23-03:00,9492127_S_2026-12-06T17:00,SAO SEBASTIAO,S,saiu da lista,situacao_lista,na lista,saiu da lista
