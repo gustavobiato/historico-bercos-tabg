@@ -1,6 +1,6 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
 PP-1,confirmado,SAO SEBASTIAO,SAO SEBASTIAO,9492127,11.8,2026-12-06T02:00:37-03:00,2026-12-05T07:00:37-03:00,,34 leitura(s) AIS do navio no berço.
 PP-2,confirmado,TWEED,TWEED,9865740,7.5,2026-12-06T02:00:37-03:00,2026-12-04T20:30:32-03:00,,45 leitura(s) AIS do navio no berço.
-PS-1,confirmado,CLYDE,CLYDE,9836452,8,2026-12-06T02:30:29-03:00,2026-12-05T15:00:36-03:00,,26 leitura(s) AIS do navio no berço.
+PS-1,confirmado,CLYDE,CLYDE,9836452,8,2026-12-06T02:45:31-03:00,2026-12-05T15:00:36-03:00,,27 leitura(s) AIS do navio no berço.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 04/12 12:00; a leitura parado de 04/12 08:45 não vale mais.
 PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-06T02:15:28-03:00,2026-11-29T10:44:03-03:00,,167 leitura(s) AIS do navio no berço.
