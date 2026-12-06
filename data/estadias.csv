@@ -1,7 +1,7 @@
 berco,navio,imo,entrada_pob,saida_pob,horas_atracado,tempo_tipo,ais_atracou_em,ais_antes_visto_em,manobra_entrada_min,faixa_entrada_min,ais_saiu_em,manobra_saida_min,status_ais
 PS-2,MARLIN,9453638,2026-12-06T12:30:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
 PS-1,CLYDE,9836452,2026-12-05T14:00:00-03:00,,,parcial (em andamento),2026-12-05T15:00:36-03:00,2026-12-05T14:45:25-03:00,61,15,,,coerente
-PP-1,SAO SEBASTIAO,9492127,2026-12-05T05:00:00-03:00,,,parcial (em andamento),2026-12-05T07:00:37-03:00,2026-12-05T06:45:28-03:00,121,15,,,coerente
+PP-1,SAO SEBASTIAO,9492127,2026-12-05T05:00:00-03:00,2026-12-06T17:00:00-03:00,36.0,completo,2026-12-05T07:00:37-03:00,2026-12-05T06:45:28-03:00,121,15,,,coerente
 PP-2,TWEED,9865740,2026-12-04T19:00:00-03:00,,,parcial (em andamento),2026-12-04T20:30:32-03:00,2026-12-04T19:45:29-03:00,91,45,,,coerente
 PS-2,SAN ANDRES IV,9309215,2026-12-03T12:00:00-03:00,2026-12-04T11:30:00-03:00,23.5,completo,2026-12-03T13:00:39-03:00,2026-12-03T12:45:29-03:00,61,15,2026-12-04T12:00:55-03:00,31,coerente
 PP-1,EAGLE PARAIBA,9598256,2026-12-03T05:00:00-03:00,2026-12-04T17:00:00-03:00,36.0,completo,,,,,,,sem AIS
