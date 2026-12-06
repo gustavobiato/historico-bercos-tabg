@@ -62,3 +62,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-05T12:00:31-03:00,9836452_E_2026-12-05T14:00,CLYDE,E,alteração de dado,cal,"6,50","8,00"
 2026-12-05T12:30:27-03:00,9836452_E_2026-12-05T14:00,CLYDE,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE"
 2026-12-05T16:15:20-03:00,9836452_E_2026-12-05T14:00,CLYDE,E,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-06T10:00:34-03:00,9453638_E_2026-12-06T12:30,MARLIN,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE, SAAM HOLANDA"
