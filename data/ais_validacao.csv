@@ -1,6 +1,6 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
-PP-1,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 06/12 17:30; a leitura parado de 06/12 16:30 não vale mais.
+PP-1,sem sinal,EAGLE PARANA,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PP-2,confirmado,TWEED,TWEED,9865740,7.5,2026-12-07T04:15:27-03:00,2026-12-04T20:30:32-03:00,,88 leitura(s) AIS do navio no berço.
-PS-1,confirmado,CLYDE,CLYDE,9836452,8,2026-12-07T04:45:24-03:00,2026-12-05T15:00:36-03:00,,74 leitura(s) AIS do navio no berço.
+PS-1,confirmado,CLYDE,CLYDE,9836452,8,2026-12-07T05:00:39-03:00,2026-12-05T15:00:36-03:00,,75 leitura(s) AIS do navio no berço.
 PS-2,confirmado,MARLIN,MARLIN,9453638,6.5,2026-12-07T04:45:24-03:00,2026-12-06T15:00:36-03:00,,18 leitura(s) AIS do navio no berço.
 PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-07T03:30:30-03:00,2026-11-29T10:44:03-03:00,,206 leitura(s) AIS do navio no berço.
