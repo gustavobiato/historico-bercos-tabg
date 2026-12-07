@@ -11,7 +11,7 @@ PP-2,TWEED,9865740,2026-12-04T19:00:00-03:00,realizada (confirmada pela saída),
 PP-2,ARENDAL,9516222,2026-12-08T07:00:00-03:00,programada,,,,9516222_E_2026-12-08T07:00,,
 PS-1,DELOS C,1058341,2026-11-28T18:22:19-03:00,já atracado no início da coleta,2026-12-01T05:00:00-03:00,realizada (provável),58.6,,1058341_S_2026-12-01T05:00,já atracado quando a coleta começou (informado)
 PS-1,ARCTOS,9829409,2026-12-01T07:00:00-03:00,realizada (confirmada pela saída),2026-12-05T00:00:00-03:00,realizada (provável),89.0,9829409_E_2026-12-01T07:00,9829409_S_2026-12-05T00:00,
-PS-1,CLYDE,9836452,2026-12-05T14:00:00-03:00,realizada (provável),,,,9836452_E_2026-12-05T14:00,,
+PS-1,CLYDE,9836452,2026-12-05T14:00:00-03:00,realizada (confirmada pela saída),2026-12-08T13:00:00-03:00,programada,71.0,9836452_E_2026-12-05T14:00,9836452_M_2026-12-08T13:00,
 PS-2,TARUCA,9331402,2026-11-28T18:22:19-03:00,já atracado no início da coleta,2026-11-30T07:00:00-03:00,realizada (provável),36.6,,9331402_S_2026-11-30T07:00,já atracado quando a coleta começou (informado)
 PS-2,SAN ANDRES IV,9309215,2026-12-03T12:00:00-03:00,realizada (confirmada pela saída),2026-12-04T11:30:00-03:00,realizada (provável),23.5,9309215_E_2026-12-03T10:00,9309215_S_2026-12-04T11:30,
 PS-2,MARLIN,9453638,2026-12-06T12:30:00-03:00,realizada (confirmada pela saída),2026-12-08T04:30:00-03:00,programada,40.0,9453638_E_2026-12-06T12:30,9453638_S_2026-12-08T04:30,
