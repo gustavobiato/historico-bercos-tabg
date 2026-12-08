@@ -1,5 +1,5 @@
 berco,navio,imo,entrada_pob,entrada_situacao,saida_pob,saida_situacao,horas_atracado,id_entrada,id_saida,observacao
-I COMPRIDA,JORGE AMADO,9596870,2026-12-08T10:00:00-03:00,programada,,,,9596870_M_2026-12-08T10:00,,
+I COMPRIDA,JORGE AMADO,9596870,2026-12-08T10:00:00-03:00,realizada (provável),,,,9596870_M_2026-12-08T10:00,,
 PG-2,EXPERIENCE,9638525,2026-11-28T18:22:19-03:00,já atracado no início da coleta,,,,,,já atracado quando a coleta começou (informado)
 PP-1,RIO GRANDE,9492062,,,2026-11-29T00:00:00-03:00,realizada (provável),,,9492062_S_2026-11-29T00:00,já estava atracado antes do início da coleta
 PP-1,MADRE DE DEUS,9492050,2026-11-29T05:00:00-03:00,realizada (confirmada pela saída),2026-11-30T12:00:00-03:00,realizada (provável),31.0,9492050_E_2026-11-29T05:00,9492050_M_2026-11-30T12:00,
