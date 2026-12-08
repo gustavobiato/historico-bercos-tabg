@@ -496,8 +496,8 @@ const m2 = v => v.toFixed(2).replace(".", ",") + " m";
     + ` <span style="opacity:.7">· previsão CHM, Ilha Fiscal</span>`;
 })();
 
-const TERMINAIS = { PG: "Píer de GNL", IR: "Ilha Redonda" };
-const terminalDe = b => b === "I COMPRIDA" ? "Ilha Comprida" : TERMINAIS[b.slice(0, 2)] || "Ilha d'Água";
+const TERMINAIS = { PG: "Píer de GNL" };
+const terminalDe = b => b === "I COMPRIDA" ? "Ilha Comprida" : b === "I REDONDA" ? "Ilha Redonda" : TERMINAIS[b.slice(0, 2)] || "Ilha d'Água";
 const imoDe = (navio, berco) => (DADOS.ocupacao.find(o => o.berco === berco && o.navio === navio && o.imo) || {}).imo || "";
 const AIS = Object.fromEntries((DADOS.ais || []).map(a => [a.berco, a]));
 const chipAis = a => {

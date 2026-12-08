@@ -348,14 +348,14 @@ def test_saida_do_navio_inicial_fecha_periodo(arquivos):
 
 @pytest.mark.parametrize("txt,esperado", [
     ("PS1", "PS-1"), ("PS 1", "PS-1"), ("ps-1", "PS-1"), ("PS–1", "PS-1"), ("P S 2", "P S 2"),
-    ("PP 2", "PP-2"), ("PG1", "PG-1"), ("IR 1", "IR-1"), ("ic1", "I COMPRIDA"), ("IC-01", "I COMPRIDA"), ("I COMPRIDA", "I COMPRIDA"), ("I. Comprida", "I COMPRIDA"), ("Ilha Comprida", "I COMPRIDA"), ("I  COMPRIDA 1", "I COMPRIDA"),
+    ("PP 2", "PP-2"), ("PG1", "PG-1"), ("IR 1", "I REDONDA"), ("IR-1", "I REDONDA"), ("I REDONDA", "I REDONDA"), ("I. Redonda", "I REDONDA"), ("Ilha Redonda", "I REDONDA"), ("ic1", "I COMPRIDA"), ("IC-01", "I COMPRIDA"), ("I COMPRIDA", "I COMPRIDA"), ("I. Comprida", "I COMPRIDA"), ("Ilha Comprida", "I COMPRIDA"), ("I  COMPRIDA 1", "I COMPRIDA"),
     ("TECONT3", "TECONT3"), ("A4", "A4")])
 def test_normaliza_codigo_de_berco(txt, esperado):
     assert coletor.local(txt) == esperado
 
 
 def test_bercos_ilha_redonda_e_comprida_monitorados():
-    assert coletor.berco("IR 1") == "IR-1" and coletor.berco("I COMPRIDA") == "I COMPRIDA" and coletor.berco("IC1") == "I COMPRIDA"
+    assert coletor.berco("IR 1") == "I REDONDA" and coletor.berco("ILHA REDONDA") == "I REDONDA" and coletor.berco("I COMPRIDA") == "I COMPRIDA" and coletor.berco("IC1") == "I COMPRIDA"
     assert coletor.berco("TECONT3") == ""
 
 

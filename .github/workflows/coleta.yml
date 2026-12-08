@@ -30,7 +30,7 @@ jobs:
 
       - name: Coletar
         env:
-          BERCOS: "PP-1,PP-2,PS-1,PS-2,IR-1,I COMPRIDA,PG-1,PG-2"   # ou "*" para todos os berços da área
+          BERCOS: "PP-1,PP-2,PS-1,PS-2,I REDONDA,I COMPRIDA,PG-1,PG-2"   # ou "*" para todos os berços da área
           AREAS: "GUANABARA"
           NAO_BERCOS: "FUND,FUNDEIO,FUNDEADOURO,BARRA,MAR,AREA,ESPERA"
           LEITURAS_AUSENTE: "2"
