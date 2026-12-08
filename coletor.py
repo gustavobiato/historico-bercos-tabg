@@ -40,7 +40,7 @@ from bs4 import BeautifulSoup
 # ---------------------------------------------------------------- configuração
 URL = os.environ.get("PRATICAGEM_URL", "https://praticagem-rj.com.br/")
 # Lista de berços monitorados, ou "*" para todos os berços da(s) área(s).
-_BERCOS = os.environ.get("BERCOS", "PP-1,PP-2,PS-1,PS-2,IR-1,IC-1,PG-1,PG-2").strip()
+_BERCOS = os.environ.get("BERCOS", "PP-1,PP-2,PS-1,PS-2,IR-1,I COMPRIDA,PG-1,PG-2").strip()
 TODOS_BERCOS = _BERCOS == "*"
 BERCOS_ORDEM = [] if TODOS_BERCOS else [b.strip().upper() for b in _BERCOS.split(",") if b.strip()]
 BERCOS_ALVO = set(BERCOS_ORDEM)
@@ -175,9 +175,16 @@ def pob_para_datetime(pob: str, ref: datetime) -> datetime | None:
     return d
 
 
+# O berço da Ilha Comprida é "I COMPRIDA" (sem número). "IC-1" era um código inventado e só é aceito como apelido.
+BERCO_I_COMPRIDA = "I COMPRIDA"
+RE_I_COMPRIDA = re.compile(r"^(?:I(?:LHA)?\.?\s*COMPRIDA(?:\s*-?\s*\d+)?|IC\s*-?\s*0*1)$")
+
+
 def local(txt: str) -> str:
-    """Normaliza o código de um local: 'PP 1'/'pp1' -> 'PP-1'."""
+    """Normaliza o código de um local: 'PP 1'/'pp1' -> 'PP-1'; 'I. Comprida' -> 'I COMPRIDA'."""
     t = sem_acento(limpa(txt)).upper()
+    if RE_I_COMPRIDA.match(t):
+        return BERCO_I_COMPRIDA
     m = RE_BERCO.match(t)
     return f"{m.group(1)}-{m.group(2)}" if m else t
 
