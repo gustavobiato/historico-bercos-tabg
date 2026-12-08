@@ -88,3 +88,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-08T10:00:45-03:00,9516222_E_2026-12-08T07:00,ARENDAL,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-08T11:45:25-03:00,9596870_M_2026-12-08T10:00,JORGE AMADO,M,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-08T12:45:24-03:00,9836452_M_2026-12-08T13:00,CLYDE,M,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, LANCELOT"
+2026-12-08T13:00:42-03:00,9836452_M_2026-12-08T13:00,CLYDE,M,alteração de dado,cal,"8,20","8,10"
