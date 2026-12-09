@@ -101,3 +101,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-08T20:00:32-03:00,9596870_S_2026-12-09T10:00,JORGE AMADO,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE"
 2026-12-09T07:00:34-03:00,9852133_E_2026-12-09T12:00,WINNIPEG,E,alteração de dado,cal,"7,50","7,60"
 2026-12-09T07:30:28-03:00,9596870_S_2026-12-09T10:00,JORGE AMADO,S,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-09T08:30:31-03:00,9852133_E_2026-12-09T12:00,WINNIPEG,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, LANCELOT, SAAM CHILE, SAAM HOLANDA"
