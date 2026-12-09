@@ -1,5 +1,5 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
-PP-1,confirmado,EAGLE PARANA,EAGLE PARANA,9598268,8.5,2026-12-09T11:00:39-03:00,2026-12-07T06:30:32-03:00,,75 leitura(s) AIS do navio no berço.
+PP-1,divergente,,EAGLE PARANA,9598268,8.5,2026-12-09T11:00:39-03:00,2026-12-07T06:30:32-03:00,,"Painel indica berço livre, mas o AIS vê um navio parado."
 PP-2,sem sinal,ARENDAL,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PS-1,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 08/12 15:15; a leitura parado de 08/12 14:45 não vale mais.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 08/12 05:45; a leitura parado de 08/12 04:45 não vale mais.
