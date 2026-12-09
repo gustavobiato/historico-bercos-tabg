@@ -105,3 +105,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-09T11:45:23-03:00,9598268_S_2026-12-09T05:00,EAGLE PARANA,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, LANCELOT, SAAM CHILE, SAAM HOLANDA"
 2026-12-09T12:00:43-03:00,9852133_E_2026-12-09T12:00,WINNIPEG,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-09T13:45:27-03:00,9598256_E_2026-12-09T07:00,EAGLE PARAIBA,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, LANCELOT, SAAM CHILE, SAAM HOLANDA"
+2026-12-09T15:30:28-03:00,9797266_E_2026-12-09T19:00,ATLANTIC PRIDE,E,nova manobra,pob_final,,2026-12-09T19:00:00-03:00
