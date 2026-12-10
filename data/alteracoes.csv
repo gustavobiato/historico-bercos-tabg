@@ -114,3 +114,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-09T21:45:22-03:00,9797266_E_2026-12-09T19:00,ATLANTIC PRIDE,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-10T07:45:38-03:00,9516222_S_2026-12-10T10:00,ARENDAL,S,reprogramação (adiada),pob_final,2026-12-10T10:00:00-03:00,2026-12-10T11:00:00-03:00
 2026-12-10T08:45:22-03:00,9516222_S_2026-12-10T10:00,ARENDAL,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE"
+2026-12-10T09:15:37-03:00,9516222_S_2026-12-10T10:00,ARENDAL,S,alteração de dado,cal,"11,30","10,80"
