@@ -111,3 +111,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-09T16:15:26-03:00,9568184_E_2026-12-10T15:00,JAG LEELA,E,nova manobra,pob_final,,2026-12-10T15:00:00-03:00
 2026-12-09T17:15:22-03:00,9598256_E_2026-12-09T07:00,EAGLE PARAIBA,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-09T17:30:29-03:00,9797266_E_2026-12-09T19:00,ATLANTIC PRIDE,E,rebocadores designados,rebocadores,,"ARTHUR, SAAM CHILE"
+2026-12-09T21:45:22-03:00,9797266_E_2026-12-09T19:00,ATLANTIC PRIDE,E,saiu da lista,situacao_lista,na lista,saiu da lista
