@@ -117,3 +117,5 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-10T09:15:37-03:00,9516222_S_2026-12-10T10:00,ARENDAL,S,alteração de dado,cal,"11,30","10,80"
 2026-12-10T13:17:04-03:00,9568184_E_2026-12-10T15:00,JAG LEELA,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE, SAAM HOLANDA"
 2026-12-10T13:45:24-03:00,9516222_S_2026-12-10T10:00,ARENDAL,S,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-10T16:45:32-03:00,9598256_S_2026-12-11T08:00,EAGLE PARAIBA,S,nova manobra,pob_final,,2026-12-11T08:00:00-03:00
+2026-12-10T16:45:32-03:00,9568184_E_2026-12-10T15:00,JAG LEELA,E,saiu da lista,situacao_lista,na lista,saiu da lista
