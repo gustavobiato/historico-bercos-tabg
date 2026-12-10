@@ -1,6 +1,6 @@
 berco,navio,imo,entrada_pob,saida_pob,horas_atracado,tempo_tipo,ais_atracou_em,ais_antes_visto_em,manobra_entrada_min,faixa_entrada_min,ais_saiu_em,manobra_saida_min,status_ais
 PP-2,JAG LEELA,9568184,2026-12-10T15:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
-PS-1,ATLANTIC PRIDE,9797266,2026-12-09T19:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
+PS-1,ATLANTIC PRIDE,9797266,2026-12-09T19:00:00-03:00,,,parcial (em andamento),2026-12-09T22:50:22-03:00,2026-12-09T20:15:27-03:00,230,155,,,coerente
 PP-1,EAGLE PARAIBA,9598256,2026-12-09T14:30:00-03:00,,,parcial (em andamento),2026-12-09T16:00:37-03:00,2026-12-09T15:45:39-03:00,91,15,,,coerente
 I COMPRIDA,WINNIPEG,9852133,2026-12-09T09:30:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
 I COMPRIDA,JORGE AMADO,9596870,2026-12-08T10:00:00-03:00,2026-12-09T05:00:00-03:00,19.0,completo,2026-12-08T11:30:37-03:00,2026-12-08T10:15:29-03:00,91,75,2026-12-09T06:00:36-03:00,61,coerente
