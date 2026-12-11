@@ -1,7 +1,7 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
-PP-1,confirmado,EAGLE PARAIBA,EAGLE PARAIBA,9598256,13.4,2026-12-10T23:00:43-03:00,2026-12-09T16:00:37-03:00,,52 leitura(s) AIS do navio no berço.
+PP-1,confirmado,EAGLE PARAIBA,EAGLE PARAIBA,9598256,13.4,2026-12-10T23:45:24-03:00,2026-12-09T16:00:37-03:00,,53 leitura(s) AIS do navio no berço.
 PP-2,sem sinal,JAG LEELA,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
-PS-1,confirmado,ATLANTIC PRIDE,ATLANTIC PRIDE,9797266,7.5,2026-12-10T22:15:27-03:00,2026-12-09T22:50:22-03:00,,36 leitura(s) AIS do navio no berço.
+PS-1,confirmado,ATLANTIC PRIDE,ATLANTIC PRIDE,9797266,7.5,2026-12-10T23:45:24-03:00,2026-12-09T22:50:22-03:00,,37 leitura(s) AIS do navio no berço.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 08/12 05:45; a leitura parado de 08/12 04:45 não vale mais.
-PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-10T22:15:27-03:00,2026-11-29T10:44:03-03:00,,347 leitura(s) AIS do navio no berço.
+PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-10T23:45:24-03:00,2026-11-29T10:44:03-03:00,,348 leitura(s) AIS do navio no berço.
 I COMPRIDA,sem sinal,WINNIPEG,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
