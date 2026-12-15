@@ -148,3 +148,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-14T23:00:34-03:00,9309215_E_2026-12-14T20:30,SAN ANDRES IV,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-15T14:15:24-03:00,9309215_S_2026-12-15T16:00,SAN ANDRES IV,S,rebocadores designados,rebocadores,,"ARTHUR, SAAM CHILE"
 2026-12-15T14:30:29-03:00,9309215_S_2026-12-15T16:00,SAN ANDRES IV,S,rebocadores designados,rebocadores,"ARTHUR, SAAM CHILE","SAAM PATAXÓ, SAAM PARECI"
+2026-12-15T16:30:29-03:00,9883493_E_2026-12-16T07:30,SOUTHERN XANTIS,E,nova manobra,pob_final,,2026-12-16T07:30:00-03:00
