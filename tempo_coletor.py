@@ -134,12 +134,23 @@ def interpretar_alertario(xml: str | bytes, agora: datetime, estacoes=None) -> l
 
 def coletar_chuva_observada(agora: datetime) -> int:
     """Chuva medida (não modelada). Falha nunca derruba a coleta."""
-    try:
-        r = requests.get(URL_ALERTARIO, timeout=30, headers={"User-Agent": "historico-bercos-tabg (uso pessoal, nao comercial)"})
-        r.raise_for_status()
-        linhas = interpretar_alertario(r.content, agora)
-    except Exception as e:
-        print(f"Chuva observada indisponível (ignorada): {type(e).__name__}: {e}")
+    import time
+    linhas = []
+    for tentativa in (1, 2, 3):          # o XML às vezes chega truncado/incompleto enquanto é regravado: tenta de novo
+        try:
+            r = requests.get(URL_ALERTARIO, timeout=30, headers={"User-Agent": "historico-bercos-tabg (uso pessoal, nao comercial)"})
+            r.raise_for_status()
+            linhas = interpretar_alertario(r.content, agora)
+            break
+        except Exception as e:
+            trecho = ""
+            if isinstance(e, ET.ParseError):
+                trecho = f" | início da resposta: {r.content[:200]!r}"
+            print(f"  Chuva observada, tentativa {tentativa}/3: {type(e).__name__}: {e}{trecho}")
+            if tentativa < 3:
+                time.sleep(6)
+    else:
+        print("Chuva observada indisponível (ignorada).")
         return 0
     if not linhas:
         print("Chuva observada: estação não encontrada no XML.")
