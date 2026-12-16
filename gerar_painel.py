@@ -51,6 +51,12 @@ def main() -> None:
                 tempo.append([r["lido_em"], r["ponto"]] + [r[c] for c in (
                     "temp_c", "umidade", "vento_kmh", "vento_dir", "rajada_kmh", "pressao_hpa",
                     "chuva_mm", "onda_m", "onda_per_s", "onda_dir", "corrente_kmh", "temp_mar_c")])
+    chuva_obs = []
+    arq_c = coletor.DIR_DADOS / "chuva_observada.csv"
+    if arq_c.exists():
+        corte_c = (agora - timedelta(days=7)).isoformat()
+        chuva_obs = [[r["lido_em"], r["estacao"], r["hora"], r["m15"], r["h01"]]
+                     for r in coletor.ler_csv(arq_c) if r["lido_em"] >= corte_c]
     prev = []
     arq_p = coletor.DIR_DADOS / "tempo_previsao.csv"
     if arq_p.exists():
@@ -75,6 +81,7 @@ def main() -> None:
         "barra": barra,
         "mare": mare,
         "tempo": tempo,
+        "chuva_obs": chuva_obs,
         "ais": ais,
         "ais_periodos": ais_per[-300:],
         "previsao": prev,

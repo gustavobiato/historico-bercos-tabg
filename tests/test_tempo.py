@@ -33,3 +33,31 @@ def test_previsao_descarta_alem_de_72h_passadas_e_7d_futuros():
     horas = ["2026-11-26T12:00", "2026-11-26T13:00", "2026-12-06T12:00", "2026-12-06T13:00"]
     tempo = {"hourly": {"time": horas, "wind_speed_10m": [1] * 4, "wind_gusts_10m": [1] * 4, "precipitation": [0] * 4}}
     assert [x["hora"] for x in t.previsao("X", tempo, None, agora)] == ["2026-11-26T13:00", "2026-12-06T12:00"]
+
+
+XML_ALERTARIO = """<?xml version="1.0" encoding="UTF-8"?>
+<estacoes hora="2026-12-16T17:53:02">
+  <estacao id="8" nome="Ilha do Governador" type="plv">
+    <localizacao bacia="Baía de Guanabara" latitude="-22.818056" longitude="-43.210278"/>
+    <chuvas hora="2026-12-16T17:50:00" m05="0.4" m10="0.8" m15="1.0" h01="16.8" h04="19.0" h24="21.8" h96="23.6" mes="126.0"/>
+  </estacao>
+  <estacao id="11" nome="Irajá" type="met">
+    <localizacao bacia="Baía de Guanabara" latitude="-22.826944" longitude="-43.336944"/>
+    <chuvas hora="2026-12-16T17:50:00" m05="1.2" m10="2.6" m15="2.8" h01="12.4" h04="14.2" h24="17.2" h96="22.0" mes="88.4"/>
+  </estacao>
+</estacoes>"""
+
+
+def test_interpreta_chuva_observada_alertario():
+    import tempo_coletor as t
+    agora = t.datetime(2026, 12, 16, 17, 55, tzinfo=t.TZ)
+    r = t.interpretar_alertario(XML_ALERTARIO, agora)
+    assert len(r) == 1 and r[0]["estacao"] == "Ilha do Governador"
+    assert r[0]["m15"] == 1.0 and r[0]["h01"] == 16.8 and r[0]["hora"] == "2026-12-16T17:50:00"
+    assert [x["estacao"] for x in t.interpretar_alertario(XML_ALERTARIO, agora, ["IRAJA"])] == ["Irajá"]   # sem acento/caixa
+
+
+def test_chuva_observada_aceita_valor_ausente():
+    import tempo_coletor as t
+    xml = XML_ALERTARIO.replace('m15="1.0"', 'm15="None"')
+    assert t.interpretar_alertario(xml, t.datetime(2026, 12, 16, tzinfo=t.TZ))[0]["m15"] is None

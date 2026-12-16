@@ -5,6 +5,8 @@ Falhas nunca derrubam a coleta principal. Crédito: Open-Meteo.com
 """
 import csv
 import sys
+import unicodedata
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -15,6 +17,10 @@ TZ = ZoneInfo("America/Sao_Paulo")
 ARQ = Path(__file__).parent / "data" / "tempo_atual.csv"
 ARQ_PREV = Path(__file__).parent / "data" / "tempo_previsao.csv"   # sobrescrito a cada coleta
 CAMPOS_PREV = ["gerada_em", "ponto", "hora", "vento_kmh", "rajada_kmh", "chuva_mm", "onda_m", "onda_per_s", "corrente_kmh"]
+ARQ_OBS_CHUVA = Path(__file__).parent / "data" / "chuva_observada.csv"
+URL_ALERTARIO = "https://alertario.rio.rj.gov.br/upload/xml/Chuvas.xml"   # pluviômetros do Alerta Rio (Prefeitura do Rio), atualizados a cada 5 min
+ESTACOES_CHUVA = ["Ilha do Governador"]                                    # estação mais próxima da Ilha d'Água (~5 km)
+CAMPOS_OBS_CHUVA = ["lido_em", "estacao", "hora", "m05", "m10", "m15", "h01", "h04"]
 HORAS_PREV = 168      # 7 dias à frente
 HORAS_PASSADO = 72    # 3 dias para trás (modelo)
 PONTOS = {"Ilha Fiscal": (-22.897, -43.165), "Ilha d'Água": (-22.805, -43.151)}
@@ -94,6 +100,55 @@ def ler_pontos(agora: datetime) -> tuple[list[dict], list[dict]]:
     return saida, prev
 
 
+def _sem_acento(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn").casefold().strip()
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):       # "None", vazio
+        return None
+
+
+def interpretar_alertario(xml: str | bytes, agora: datetime, estacoes=None) -> list[dict]:
+    """Extrai m05/m10/m15 (mm acumulados em 5/10/15 min) e h01/h04 (1 h/4 h) das estações pedidas."""
+    alvo = {_sem_acento(e) for e in (estacoes or ESTACOES_CHUVA)}
+    saida = []
+    for e in ET.fromstring(xml).iter("estacao"):
+        nome = e.get("nome", "")
+        if _sem_acento(nome) not in alvo:
+            continue
+        c = e.find("chuvas")
+        if c is None:
+            continue
+        saida.append(dict(lido_em=agora.isoformat(), estacao=nome, hora=c.get("hora", ""), m05=num(c.get("m05")),
+                          m10=num(c.get("m10")), m15=num(c.get("m15")), h01=num(c.get("h01")), h04=num(c.get("h04"))))
+    return saida
+
+
+def coletar_chuva_observada(agora: datetime) -> int:
+    """Chuva medida (não modelada). Falha nunca derruba a coleta."""
+    try:
+        r = requests.get(URL_ALERTARIO, timeout=30, headers={"User-Agent": "historico-bercos-tabg (uso pessoal, nao comercial)"})
+        r.raise_for_status()
+        linhas = interpretar_alertario(r.content, agora)
+    except Exception as e:
+        print(f"Chuva observada indisponível (ignorada): {type(e).__name__}: {e}")
+        return 0
+    if not linhas:
+        print("Chuva observada: estação não encontrada no XML.")
+        return 0
+    novo = not ARQ_OBS_CHUVA.exists()
+    with ARQ_OBS_CHUVA.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=CAMPOS_OBS_CHUVA, extrasaction="ignore")
+        if novo:
+            w.writeheader()
+        w.writerows(linhas)
+    print(f"Chuva observada: {len(linhas)} estação(ões) gravada(s).")
+    return len(linhas)
+
+
 def main() -> int:
     agora = datetime.now(TZ).replace(microsecond=0)
     try:
@@ -115,6 +170,7 @@ def main() -> int:
                 w.writeheader()
                 w.writerows(prev)
     print(f"Tempo: {len(linhas)} ponto(s) gravado(s).")
+    coletar_chuva_observada(agora)
     return 0
 
 

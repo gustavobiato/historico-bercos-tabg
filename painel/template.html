@@ -400,16 +400,16 @@ footer.fontes p { margin: 4px 0 0; }
       <div id="tVento"></div>
       <h3 style="margin:16px 0 4px;font-size:14px">Altura de onda (m) · passado (modelo) e previsão</h3>
       <div id="tOnda"></div>
-      <h3 style="margin:16px 0 4px;font-size:14px">Chuva (mm/h) · passado (modelo) e previsão</h3>
+      <h3 style="margin:16px 0 4px;font-size:14px">Chuva (mm/h) · modelo e previsão (barras) × medida no pluviômetro (linha laranja, mm na última hora)</h3>
       <div id="tChuva"></div>
-      <div class="legenda"><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Chuva prevista</span><span><i style="background:var(--series-1)"></i>Chuva modelada (passado)</span><span>Pontilhado horizontal = 20 e 25 nós · o balão mostra também km/h</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
+      <div class="legenda"><span><i style="background:var(--warning-text);height:3px"></i>Chuva medida (Alerta Rio)</span><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Chuva prevista</span><span><i style="background:var(--series-1)"></i>Chuva modelada (passado)</span><span>Pontilhado horizontal = 20 e 25 nós · o balão mostra também km/h</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
       <p class="sub" style="white-space:normal;margin:8px 0 0">Valores de modelo (Open-Meteo.com, CC BY 4.0), não de sensor local: rajada e umidade costumam divergir de estações. Passado = análise horária do modelo (3 dias); previsão de 7 dias, que perde precisão com o prazo. As leituras "agora" são gravadas a cada coleta em data/tempo_atual.csv.</p>
     </section>
     <section class="panel">
       <h2>Sobre estes dados</h2>
       <p class="sub" style="white-space:normal;margin:0">Previsão astronômica da Tábua de Marés do CHM para a estação Porto do Rio de Janeiro – Ilha Fiscal (UTC−3). Os valores entre os extremos da tábua são interpolados por meia-cosseno. Vento, pressão e ressaca podem alterar a maré real, e o TABG fica mais para dentro da baía que a estação.</p>
     </section>
-    <footer class="fontes"><b>Origem dos dados</b><ul><li>Maré: <b>Marinha do Brasil – CHM</b>, Tábua de Marés (estação Porto do Rio de Janeiro – Ilha Fiscal).</li><li>Vento, rajada, onda, chuva, corrente e temperaturas (Ilha Fiscal e Ilha d'Água): <b>Open-Meteo.com</b> (CC BY 4.0), valores de modelo, não de sensor local.</li></ul></footer>
+    <footer class="fontes"><b>Origem dos dados</b><ul><li>Maré: <b>Marinha do Brasil – CHM</b>, Tábua de Marés (estação Porto do Rio de Janeiro – Ilha Fiscal).</li><li>Vento, rajada, onda, chuva, corrente e temperaturas (Ilha Fiscal e Ilha d'Água): <b>Open-Meteo.com</b> (CC BY 4.0), valores de modelo, não de sensor local.</li><li>Chuva medida (linha laranja no gráfico de chuva): pluviômetro <b>Ilha do Governador</b>, <b>Sistema Alerta Rio – Prefeitura do Rio de Janeiro</b>, acumulado de 15 min e 1 h, atualizado a cada coleta.</li></ul></footer>
   </div>
 
 </div>
@@ -474,6 +474,7 @@ $("#barra").innerHTML = barraAtual
 // ------------------------------------------------------------ cards
 // ------------------------------------------------------------ maré (tábua do CHM, Ilha Fiscal)
 const TEMPO = (DADOS.tempo || []).map(r => ({ t: +dt(r[0]), ponto: r[1], v: r.slice(2).map(x => x === "" ? null : +x) }));
+const OBS_CHUVA = (DADOS.chuva_obs || []).map(r => ({ t: +dt(r[0]), est: r[1], m15: r[3] === "" ? null : +r[3], h01: r[4] === "" ? null : +r[4] }));
 const PREV = (DADOS.previsao || []).map(r => ({ t: +dt(r[1] + ":00-03:00"), ponto: r[0], v: r.slice(2).map(x => x === "" ? null : +x) }));
 // PREV.v: 0 vento,1 rajada,2 chuva,3 onda,4 período,5 corrente
 // índices de v: 0 temp,1 umid,2 vento,3 dir,4 rajada,5 pressão,6 chuva,7 onda,8 período,9 dir onda,10 corrente,11 temp mar
@@ -1170,11 +1171,11 @@ function linhasTempo(el, series, unid, ligar, refs = [], emNos = false) {
   hit.addEventListener("click", e => { e.stopPropagation(); mostraTip(e, html(e), true); });
   if (!el._zoomLigado) { el._zoomLigado = true; ligaZoom(zT, el, ligar, msAt); }
 }
-function barrasChuva(el, dados) {
+function barrasChuva(el, dados, obs = []) {
   const W = el.clientWidth || 600, H = 160, ml = 36, mr = 8, mt = 10, mb = 22;
   const [j0, j1] = zT.janela(), ini = new Date(j0), fim = new Date(j1);
   if (!dados.length) { el.innerHTML = '<p class="vazio">Aguardando a próxima coleta.</p>'; return; }
-  const vis = dados.filter(d => d.t >= j0 && d.t - 36e5 <= j1).map(d => d.mm), M = Math.max(0, ...vis);
+  const vis = dados.filter(d => d.t >= j0 && d.t - 36e5 <= j1).map(d => d.mm).concat(obs.filter(o => o.t >= j0 && o.t <= j1 && o.h01 !== null).map(o => o.h01)), M = Math.max(0, ...vis);
   const mx = M <= 1 ? 1 : Math.ceil(M * 1.15);
   const x = d => ml + (d - ini) / (fim - ini) * (W - ml - mr), y = v => mt + (1 - v / mx) * (H - mt - mb);
   const cid = "ctchuva";
@@ -1187,14 +1188,18 @@ function barrasChuva(el, dados) {
     const xa = x(d.t - 36e5), xb = x(d.t), fut = d.t > +AGORA, w = Math.max(1.5, xb - xa - 1);
     svg += fut ? `<rect x="${xa}" y="${y(d.mm)}" width="${w}" height="${y(0) - y(d.mm)}" rx="2" fill="var(--series-1-soft)" stroke="var(--series-1)" stroke-width="1.5" stroke-dasharray="3 2"/>`
                : `<rect x="${xa}" y="${y(d.mm)}" width="${w}" height="${y(0) - y(d.mm)}" rx="2" fill="var(--series-1)"/>`; });
+  const po = obs.filter(o => o.h01 !== null);
+  if (po.length) svg += `<polyline points="${po.map(o => `${x(o.t).toFixed(1)},${y(o.h01).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--warning-text)" stroke-width="2"/>`
+    + po.filter((o, i) => i === po.length - 1 || po.length < 40).map(o => `<circle cx="${x(o.t)}" cy="${y(o.h01)}" r="3" fill="var(--warning-text)" stroke="var(--surface, #fff)" stroke-width="2"/>`).join("");
   const xn = x(+AGORA); if (xn >= ml && xn <= W - mr) svg += `<line x1="${xn}" x2="${xn}" y1="${mt}" y2="${H - mb}" stroke="var(--critical)" stroke-width="2"/>`;
   svg += `</g><rect class="hitt" x="${ml}" y="${mt}" width="${W - ml - mr}" height="${H - mt - mb}" fill="transparent"/></svg>`;
   el.innerHTML = svg;
   regCur(el, "fc", { W, a: ml, b: W - mr, ini: +ini, fim: +fim, y1: mt, y2: H - mb });
   const msAt = ev => { const bb = el.getBoundingClientRect(), xx = (ev.clientX - bb.left) * (W / bb.width); return +ini + (xx - ml) / (W - ml - mr) * (fim - ini); };
   const html = ev => { const t = msAt(ev), d = dados.find(q => t > q.t - 36e5 && t <= q.t); if (!d) return "";
+    const o = po.length ? po.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a) : null, tipObs = o && Math.abs(o.t - t) <= 30 * 60e3 ? `<br>Medido (${esc(o.est)}, ${fmt(new Date(o.t)).slice(-5)}): <b>${n1(o.h01)} mm na última hora</b>` : "";
     const acum = dados.filter(q => q.t > +AGORA && q.t <= d.t).reduce((a, q) => a + q.mm, 0);
-    return `<b>${fmt(new Date(d.t - 36e5)).slice(-5)}–${fmt(new Date(d.t)).slice(-5)} · ${d.t > +AGORA ? "previsão" : "modelo"}</b>Chuva: <b>${n1(d.mm)} mm/h</b>${d.t > +AGORA ? `<br>Acumulado desde agora: ${n1(acum)} mm` : ""}`; };
+    return `<b>${fmt(new Date(d.t - 36e5)).slice(-5)}–${fmt(new Date(d.t)).slice(-5)} · ${d.t > +AGORA ? "previsão" : "modelo"}</b>Chuva (modelo): <b>${n1(d.mm)} mm/h</b>${d.t > +AGORA ? `<br>Acumulado desde agora: ${n1(acum)} mm` : ""}${tipObs}`; };
   const hit = el.querySelector(".hitt");
   hit.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) { const h = html(e); if (h) mostraTip(e, h, false); } });
   hit.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") escondeTip(); });
@@ -1210,7 +1215,7 @@ function desenhaTempo() {
   const [tp, um, vt, vd, rj, pr, ch, on, per, od, co, tm] = u.v;
   $("#tQuando").textContent = `Última leitura do modelo: ${fmt(new Date(u.t))}`;
   const c = (t, v) => `<div><small>${t}</small><b>${v}</b></div>`;
-  $("#tCards").innerHTML = [c("Vento", `${n1(vt === null ? null : vt / KN)} nós ${rosa(vd)}`), c("Rajada", `${n1(rj === null ? null : rj / KN)} nós`), c("Chuva (1 h)", `${n1(ch)} mm`),
+  $("#tCards").innerHTML = [c("Vento", `${n1(vt === null ? null : vt / KN)} nós ${rosa(vd)}`), c("Rajada", `${n1(rj === null ? null : rj / KN)} nós`), c("Chuva (modelo, agora)", `${n1(ch)} mm`),
     c("Onda", `${n1(on)} m`), c("Período", `${n1(per)} s ${rosa(od)}`), c("Corrente", `${n1(co)} km/h`),
     c("Temp. ar", `${n1(tp)} °C`), c("Umidade", `${um ?? "–"} %`), c("Pressão", `${n1(pr)} hPa`), c("Temp. mar", `${n1(tm)} °C`)].join("");
   if (!$("#zoomT").firstChild) $("#zoomT").innerHTML = BARRA_ZOOM;
@@ -1224,7 +1229,9 @@ function desenhaTempo() {
     { nome: "Vento (prev.)", cor: A, trac: true, pts: nos(sP(futuro, 0)) }, { nome: "Rajada (prev.)", cor: B, trac: true, pts: nos(sP(futuro, 1)) }], "nós", $("#zoomT"),
     [{ v: 20, rot: "20 nós", cor: "var(--warning-text)" }, { v: 25, rot: "25 nós", cor: "var(--critical)" }], true);
   linhasTempo($("#tOnda"), [{ nome: "Onda", cor: A, pts: sP(passado, 3) }, { nome: "Onda (prev.)", cor: A, trac: true, pts: sP(futuro, 3) }], "m", document.createElement("div"));
-  barrasChuva($("#tChuva"), pvTodos.filter(r => r.v[2] !== null).map(r => ({ t: r.t, mm: r.v[2] })));
+  barrasChuva($("#tChuva"), pvTodos.filter(r => r.v[2] !== null).map(r => ({ t: r.t, mm: r.v[2] })), OBS_CHUVA);
+  const uo = OBS_CHUVA[OBS_CHUVA.length - 1];
+  if (uo && +AGORA - uo.t < 3 * 36e5) $("#tCards").insertAdjacentHTML("beforeend", c(`Chuva medida (1 h)`, `${n1(uo.h01)} mm`) + c("Chuva medida (15 min)", `${n1(uo.m15)} mm`));
   const ch24 = pv.filter(r => r.t < +AGORA + 24 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
   const ch7 = pv.reduce((a, r) => a + (r.v[2] || 0), 0), ch48 = pv.filter(r => r.t < +AGORA + 48 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
   if (pv.length) $("#tCards").insertAdjacentHTML("beforeend", c("Chuva próx. 24 h", `${n1(ch24)} mm`) + c("Chuva próx. 48 h", `${n1(ch48)} mm`) + c("Chuva próx. 7 d", `${n1(ch7)} mm`));
