@@ -37,7 +37,18 @@ jobs:
           URL_PDF: ${{ inputs.url }}
         run: |
           URL="${URL_PDF:-https://www.marinha.mil.br/chm/sites/www.marinha.mil.br.chm/files/dados_de_mare/40%20-%20PORTO%20DO%20R.%20DE%20JANEIRO%20-%20I%20FISCAL%20%28EST.%20DO%20R%20DE%20JANEIRO%29%20-%202027%20-%2020102026_0.pdf}"
-          curl -fsSL --retry 3 -A "Mozilla/5.0 (historico-bercos-tabg)" -o /tmp/tabua.pdf "$URL"
+          # O servidor do CHM não envia o certificado intermediário: busca-se pelo endereço "CA Issuers" (AIA) do próprio
+          # certificado e a verificação TLS continua ligada (cadeia validada até uma raiz confiável do sistema).
+          HOST=$(echo "$URL" | sed -E 's#https://([^/]+)/.*#\1#')
+          openssl s_client -connect "$HOST:443" -servername "$HOST" </dev/null 2>/dev/null | openssl x509 -outform PEM > /tmp/leaf.pem
+          AIA=$(openssl x509 -in /tmp/leaf.pem -noout -text | grep -A1 "CA Issuers" | grep -o 'http[^ ]*' | head -1)
+          echo "AIA: $AIA"
+          curl -fsSL --retry 3 -o /tmp/inter.bin "$AIA"
+          if openssl x509 -inform DER -in /tmp/inter.bin -out /tmp/inter.pem 2>/dev/null; then :;
+          elif openssl pkcs7 -inform DER -in /tmp/inter.bin -print_certs -out /tmp/inter.pem 2>/dev/null; then :;
+          else cp /tmp/inter.bin /tmp/inter.pem; fi
+          cat /etc/ssl/certs/ca-certificates.crt /tmp/inter.pem > /tmp/bundle.pem
+          curl -fsSL --retry 3 --cacert /tmp/bundle.pem -A "Mozilla/5.0 (historico-bercos-tabg)" -o /tmp/tabua.pdf "$URL"
           ls -l /tmp/tabua.pdf
           head -c 4 /tmp/tabua.pdf | grep -q "%PDF"
 
