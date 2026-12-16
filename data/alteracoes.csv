@@ -163,3 +163,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-16T13:45:34-03:00,9568184_M_2026-12-16T10:30,JAG LEELA,M,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-16T17:30:30-03:00,9439773_E_2026-12-16T21:00,DALMA,E,nova manobra,pob_final,,2026-12-16T21:00:00-03:00
 2026-12-16T17:30:30-03:00,9492000_E_2026-12-17T06:30,ANGRA DOS REIS,E,nova manobra,pob_final,,2026-12-17T06:30:00-03:00
+2026-12-16T17:45:24-03:00,9439773_E_2026-12-16T21:00,DALMA,E,alteração de dado,cal,"9,00","7,00"
