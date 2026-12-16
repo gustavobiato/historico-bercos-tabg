@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: coleta-praticagem
+  group: mare-tabua
   cancel-in-progress: false
 
 jobs:
@@ -48,6 +48,9 @@ jobs:
           elif openssl pkcs7 -inform DER -in /tmp/inter.bin -print_certs -out /tmp/inter.pem 2>/dev/null; then :;
           else cp /tmp/inter.bin /tmp/inter.pem; fi
           cat /etc/ssl/certs/ca-certificates.crt /tmp/inter.pem > /tmp/bundle.pem
+          echo "--- cadeia apresentada pelo servidor e resultado da verificação (diagnóstico) ---"
+          openssl s_client -connect "$HOST:443" -servername "$HOST" -showcerts -CAfile /tmp/bundle.pem </dev/null 2>&1 | grep -E "^ *[0-9] s:|^ *i:|Verif|verify|depth" || true
+          openssl x509 -in /tmp/inter.pem -noout -subject -issuer || true
           curl -fsSL --retry 3 --cacert /tmp/bundle.pem -A "Mozilla/5.0 (historico-bercos-tabg)" -o /tmp/tabua.pdf "$URL"
           ls -l /tmp/tabua.pdf
           head -c 4 /tmp/tabua.pdf | grep -q "%PDF"
