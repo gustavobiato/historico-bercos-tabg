@@ -402,7 +402,7 @@ footer.fontes p { margin: 4px 0 0; }
       <div id="tOnda"></div>
       <h3 style="margin:16px 0 4px;font-size:14px">Chuva (mm/h) · modelo e previsão (barras) × medida no pluviômetro (linha laranja, mm na última hora)</h3>
       <div id="tChuva"></div>
-      <div class="legenda"><span><i style="background:var(--warning-text);height:3px"></i>Chuva medida (Alerta Rio)</span><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Chuva prevista</span><span><i style="background:var(--series-1)"></i>Chuva modelada (passado)</span><span>Pontilhado horizontal = 20 e 25 nós · o balão mostra também km/h</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
+      <div class="legenda"><span><i style="background:var(--warning-text);height:3px"></i>Chuva medida (Alerta Rio) · patamares: atenção ≥ 25 mm/h, alarmante ≥ 50 mm/h</span><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Chuva prevista</span><span><i style="background:var(--series-1)"></i>Chuva modelada (passado)</span><span>Pontilhado horizontal = 20 e 25 nós · o balão mostra também km/h</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
       <p class="sub" style="white-space:normal;margin:8px 0 0">Valores de modelo (Open-Meteo.com, CC BY 4.0), não de sensor local: rajada e umidade costumam divergir de estações. Passado = análise horária do modelo (3 dias); previsão de 7 dias, que perde precisão com o prazo. As leituras "agora" são gravadas a cada coleta em data/tempo_atual.csv.</p>
     </section>
     <section class="panel">
@@ -1171,6 +1171,10 @@ function linhasTempo(el, series, unid, ligar, refs = [], emNos = false) {
   hit.addEventListener("click", e => { e.stopPropagation(); mostraTip(e, html(e), true); });
   if (!el._zoomLigado) { el._zoomLigado = true; ligaZoom(zT, el, ligar, msAt); }
 }
+// Patamares de alerta da chuva (mm/h), definidos pelo usuário: 25 = volume considerável (atenção), 50 = alarmante.
+const CHUVA_ATENCAO = 25, CHUVA_ALARME = 50;
+const nivelChuva = v => v === null || v === undefined ? 0 : v >= CHUVA_ALARME ? 2 : v >= CHUVA_ATENCAO ? 1 : 0;
+const NIVEL_COR = ["var(--series-1)", "var(--warning-text)", "var(--critical)"], NIVEL_ROT = ["", "atenção", "alarmante"];
 function barrasChuva(el, dados, obs = []) {
   const W = el.clientWidth || 600, H = 160, ml = 36, mr = 8, mt = 10, mb = 22;
   const [j0, j1] = zT.janela(), ini = new Date(j0), fim = new Date(j1);
@@ -1183,11 +1187,14 @@ function barrasChuva(el, dados, obs = []) {
   svg += gradeTempo(ini, fim, x, W - ml - mr, mt - 4, H - mb, H - 6);
   for (let i = 0; i <= 4; i++) { const v = mx * i / 4;
     svg += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${ml - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="var(--text-secondary)">${v.toFixed(mx <= 2 ? 1 : 0).replace(".", ",")}</text>`; }
+  [[CHUVA_ATENCAO, "var(--warning-text)", "atenção"], [CHUVA_ALARME, "var(--critical)", "alarmante"]].forEach(([v, cor, rot]) => { if (v > mx) return;
+    svg += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="${cor}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W - mr - 4}" y="${y(v) - 4}" font-size="11" font-weight="600" text-anchor="end" fill="${cor}">${rot} · ${v} mm/h</text>`; });
   svg += `<g clip-path="url(#${cid})">`;
   dados.forEach(d => { if (d.mm <= 0) return;
     const xa = x(d.t - 36e5), xb = x(d.t), fut = d.t > +AGORA, w = Math.max(1.5, xb - xa - 1);
-    svg += fut ? `<rect x="${xa}" y="${y(d.mm)}" width="${w}" height="${y(0) - y(d.mm)}" rx="2" fill="var(--series-1-soft)" stroke="var(--series-1)" stroke-width="1.5" stroke-dasharray="3 2"/>`
-               : `<rect x="${xa}" y="${y(d.mm)}" width="${w}" height="${y(0) - y(d.mm)}" rx="2" fill="var(--series-1)"/>`; });
+    const nv = nivelChuva(d.mm), cor = NIVEL_COR[nv];
+    svg += fut ? `<rect x="${xa}" y="${y(d.mm)}" width="${w}" height="${y(0) - y(d.mm)}" rx="2" fill="${nv ? cor : "var(--series-1-soft)"}" fill-opacity="${nv ? .35 : 1}" stroke="${cor}" stroke-width="1.5" stroke-dasharray="3 2"/>`
+               : `<rect x="${xa}" y="${y(d.mm)}" width="${w}" height="${y(0) - y(d.mm)}" rx="2" fill="${cor}"/>`; });
   const po = obs.filter(o => o.h01 !== null);
   if (po.length) svg += `<polyline points="${po.map(o => `${x(o.t).toFixed(1)},${y(o.h01).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--warning-text)" stroke-width="2"/>`
     + po.filter((o, i) => i === po.length - 1 || po.length < 40).map(o => `<circle cx="${x(o.t)}" cy="${y(o.h01)}" r="3" fill="var(--warning-text)" stroke="var(--surface, #fff)" stroke-width="2"/>`).join("");
@@ -1197,9 +1204,9 @@ function barrasChuva(el, dados, obs = []) {
   regCur(el, "fc", { W, a: ml, b: W - mr, ini: +ini, fim: +fim, y1: mt, y2: H - mb });
   const msAt = ev => { const bb = el.getBoundingClientRect(), xx = (ev.clientX - bb.left) * (W / bb.width); return +ini + (xx - ml) / (W - ml - mr) * (fim - ini); };
   const html = ev => { const t = msAt(ev), d = dados.find(q => t > q.t - 36e5 && t <= q.t); if (!d) return "";
-    const o = po.length ? po.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a) : null, tipObs = o && Math.abs(o.t - t) <= 30 * 60e3 ? `<br>Medido (${esc(o.est)}, ${fmt(new Date(o.t)).slice(-5)}): <b>${n1(o.h01)} mm na última hora</b>` : "";
+    const o = po.length ? po.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a) : null, tipObs = o && Math.abs(o.t - t) <= 30 * 60e3 ? `<br>Medido (${esc(o.est)}, ${fmt(new Date(o.t)).slice(-5)}): <b>${n1(o.h01)} mm na última hora</b>${nivelChuva(o.h01) ? ` <b style="color:${NIVEL_COR[nivelChuva(o.h01)]}">· ${NIVEL_ROT[nivelChuva(o.h01)]}</b>` : ""}` : "";
     const acum = dados.filter(q => q.t > +AGORA && q.t <= d.t).reduce((a, q) => a + q.mm, 0);
-    return `<b>${fmt(new Date(d.t - 36e5)).slice(-5)}–${fmt(new Date(d.t)).slice(-5)} · ${d.t > +AGORA ? "previsão" : "modelo"}</b>Chuva (modelo): <b>${n1(d.mm)} mm/h</b>${d.t > +AGORA ? `<br>Acumulado desde agora: ${n1(acum)} mm` : ""}${tipObs}`; };
+    return `<b>${fmt(new Date(d.t - 36e5)).slice(-5)}–${fmt(new Date(d.t)).slice(-5)} · ${d.t > +AGORA ? "previsão" : "modelo"}</b>Chuva (modelo): <b>${n1(d.mm)} mm/h</b>${nivelChuva(d.mm) ? ` <b style="color:${NIVEL_COR[nivelChuva(d.mm)]}">· ${NIVEL_ROT[nivelChuva(d.mm)]}</b>` : ""}${d.t > +AGORA ? `<br>Acumulado desde agora: ${n1(acum)} mm` : ""}${tipObs}`; };
   const hit = el.querySelector(".hitt");
   hit.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !fixo) { const h = html(e); if (h) mostraTip(e, h, false); } });
   hit.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") escondeTip(); });
@@ -1231,7 +1238,7 @@ function desenhaTempo() {
   linhasTempo($("#tOnda"), [{ nome: "Onda", cor: A, pts: sP(passado, 3) }, { nome: "Onda (prev.)", cor: A, trac: true, pts: sP(futuro, 3) }], "m", document.createElement("div"));
   barrasChuva($("#tChuva"), pvTodos.filter(r => r.v[2] !== null).map(r => ({ t: r.t, mm: r.v[2] })), OBS_CHUVA);
   const uo = OBS_CHUVA[OBS_CHUVA.length - 1];
-  if (uo && +AGORA - uo.t < 3 * 36e5) $("#tCards").insertAdjacentHTML("beforeend", c(`Chuva medida (1 h)`, `${n1(uo.h01)} mm`) + c("Chuva medida (15 min)", `${n1(uo.m15)} mm`));
+  if (uo && +AGORA - uo.t < 3 * 36e5) $("#tCards").insertAdjacentHTML("beforeend", c(`Chuva medida (1 h)`, `${n1(uo.h01)} mm${nivelChuva(uo.h01) ? ` <span style="color:${NIVEL_COR[nivelChuva(uo.h01)]}">· ${NIVEL_ROT[nivelChuva(uo.h01)]}</span>` : ""}`) + c("Chuva medida (15 min)", `${n1(uo.m15)} mm`));
   const ch24 = pv.filter(r => r.t < +AGORA + 24 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
   const ch7 = pv.reduce((a, r) => a + (r.v[2] || 0), 0), ch48 = pv.filter(r => r.t < +AGORA + 48 * 36e5).reduce((a, r) => a + (r.v[2] || 0), 0);
   if (pv.length) $("#tCards").insertAdjacentHTML("beforeend", c("Chuva próx. 24 h", `${n1(ch24)} mm`) + c("Chuva próx. 48 h", `${n1(ch48)} mm`) + c("Chuva próx. 7 d", `${n1(ch7)} mm`));
