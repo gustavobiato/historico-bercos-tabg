@@ -38,9 +38,7 @@ def main() -> None:
     for arq in sorted(coletor.DIR_DADOS.glob("mare_extremos_*.csv")):
         mare += [[r["data_hora"], float(r["altura_m"]), r["tipo"]] for r in coletor.ler_csv(arq)]
     mare.sort()
-    ini_m, fim_m = (agora - timedelta(days=100)).isoformat(), (agora + timedelta(days=6)).isoformat()
-    idx = [i for i, r in enumerate(mare) if ini_m <= r[0] <= fim_m]
-    mare = mare[max(idx[0] - 1, 0): idx[-1] + 2] if idx else []
+    # Todas as tábuas disponíveis (hoje 2026 e 2027): permite consultar qualquer dia no seletor da aba Forecast
     # Tempo e mar (Open-Meteo): últimos 7 dias, uma linha por ponto e coleta
     tempo = []
     arq_t = coletor.DIR_DADOS / "tempo_atual.csv"

@@ -382,7 +382,7 @@ footer.fontes p { margin: 4px 0 0; }
       <div class="horas" id="mHoras"></div>
     </section>
     <section class="panel">
-      <h2>Preamares e baixa-mares · próximos 7 dias</h2>
+      <h2>Preamares e baixa-mares · 7 dias a partir do dia escolhido</h2>
       <div class="tabela"><table>
         <thead><tr><th>Dia</th><th>Extremos (hora · altura)</th></tr></thead>
         <tbody id="mTbody"></tbody>
@@ -1121,6 +1121,7 @@ function desenhaMare() {
 function desenhaMareTabelas() {
   const inp = $("#mDia");
   const hoje = diaIso(AGORA);
+  if (MARE.length) { inp.min = diaIso(new Date(MARE[0].t)); inp.max = diaIso(new Date(MARE[MARE.length - 1].t)); }
   if (!inp.value) inp.value = hoje;
   const ref = new Date(inp.value + "T00:00:00-03:00");
   $("#mHoras").innerHTML = Array.from({ length: 24 }, (_, h) => {
@@ -1130,7 +1131,7 @@ function desenhaMareTabelas() {
     return `<div class="${agora ? "agora" : ext ? "ext" : ""}"><small>${String(h).padStart(2, "0")}:00${ext ? " · extremo" : ""}</small><b>${v === null ? "–" : v.toFixed(2).replace(".", ",") + " m"}</b></div>`;
   }).join("");
   const dias7 = {};
-  MARE.filter(r => r.t >= +new Date(hoje + "T00:00:00-03:00") && r.t < +new Date(hoje + "T00:00:00-03:00") + 7 * 864e5).forEach(r => {
+  MARE.filter(r => r.t >= +ref && r.t < +ref + 7 * 864e5).forEach(r => {
     (dias7[diaIso(new Date(r.t))] ||= []).push(r); });
   $("#mTbody").innerHTML = Object.entries(dias7).map(([dia, rs]) => `<tr><td class="num">${new Date(dia + "T12:00:00-03:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}</td>
     <td style="white-space:normal">${rs.map(r => `<span style="display:inline-block;white-space:nowrap;margin:0 12px 2px 0">${r.tipo === "preamar" ? "▲" : "▼"} <b>${fmt(new Date(r.t)).slice(-5)}</b> ${m2(r.h)}</span>`).join("")}</td></tr>`).join("")
