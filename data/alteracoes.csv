@@ -160,3 +160,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-16T08:45:25-03:00,9568184_M_2026-12-16T10:30,JAG LEELA,M,alteração de dado,cal,"12,50","12,40"
 2026-12-16T09:30:31-03:00,9883493_E_2026-12-16T07:30,SOUTHERN XANTIS,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-16T11:19:40-03:00,9568184_M_2026-12-16T10:30,JAG LEELA,M,rebocadores designados,rebocadores,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE","SAAM PATAXÓ, SAAM PARECI, ARTHUR, LANCELOT"
+2026-12-16T13:45:34-03:00,9568184_M_2026-12-16T10:30,JAG LEELA,M,saiu da lista,situacao_lista,na lista,saiu da lista
