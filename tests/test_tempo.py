@@ -61,3 +61,16 @@ def test_chuva_observada_aceita_valor_ausente():
     import tempo_coletor as t
     xml = XML_ALERTARIO.replace('m15="1.0"', 'm15="None"')
     assert t.interpretar_alertario(xml, t.datetime(2026, 12, 16, tzinfo=t.TZ))[0]["m15"] is None
+
+
+def test_interpreta_metar_json():
+    import tempo_coletor as t
+    agora = t.datetime(2026, 12, 16, 18, 30, tzinfo=t.TZ)
+    js = [{"icaoId": "SBRJ", "obsTime": 1797444000, "wdir": 200, "wspd": 22, "wgst": None},
+          {"icaoId": "SBGL", "obsTime": 1797444000, "wdir": "VRB", "wspd": 3, "wgst": 15},
+          {"icaoId": "SBGL", "obsTime": 1797447600, "wdir": 100, "wspd": None}]
+    r = t.interpretar_metar(js, agora)
+    assert [x["estacao"] for x in r] == ["SBRJ", "SBGL"]
+    assert r[0]["obs_utc"] == "2026-12-16T18:00Z"
+    assert r[0]["vento_kt"] == 22.0 and r[0]["dir"] == 200 and r[0]["rajada_kt"] == ""
+    assert r[1]["dir"] == "" and r[1]["rajada_kt"] == 15

@@ -21,6 +21,11 @@ ARQ_OBS_CHUVA = Path(__file__).parent / "data" / "chuva_observada.csv"
 URL_ALERTARIO = "https://alertario.rio.rj.gov.br/upload/xml/Chuvas.xml"   # pluviômetros do Alerta Rio (Prefeitura do Rio), atualizados a cada 5 min
 ESTACOES_CHUVA = ["Ilha do Governador"]                                    # estação mais próxima da Ilha d'Água (~5 km)
 CAMPOS_OBS_CHUVA = ["lido_em", "estacao", "hora", "m05", "m10", "m15", "h01", "h04"]
+ARQ_VENTO_OBS = Path(__file__).parent / "data" / "vento_observado.csv"
+URL_METAR = "https://aviationweather.gov/api/data/metar"       # METAR/SPECI de aeroportos (NOAA Aviation Weather Center), sem chave
+AEROPORTOS = ["SBRJ", "SBGL"]                                   # Santos Dumont e Galeão, os mais próximos da baía
+CAMPOS_VENTO_OBS = ["estacao", "obs_utc", "dir", "vento_kt", "rajada_kt", "lido_em"]
+HORAS_METAR = 72
 HORAS_PREV = 168      # 7 dias à frente
 HORAS_PASSADO = 72    # 3 dias para trás (modelo)
 PONTOS = {"Ilha Fiscal": (-22.897, -43.165), "Ilha d'Água": (-22.805, -43.151)}
@@ -149,6 +154,46 @@ def coletar_chuva_observada(agora: datetime) -> int:
     return len(linhas)
 
 
+def interpretar_metar(js: list[dict], agora: datetime) -> list[dict]:
+    """Vento (direção, velocidade e rajada, em nós) de cada METAR/SPECI; descarta informes sem vento."""
+    saida = []
+    for m in js or []:
+        est, ts, kt = m.get("icaoId"), m.get("obsTime"), num(m.get("wspd"))
+        if not est or ts is None or kt is None:
+            continue
+        d = m.get("wdir")
+        saida.append(dict(estacao=est, obs_utc=datetime.fromtimestamp(int(ts), ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%MZ"),
+                          dir="" if d in (None, "VRB") else d, vento_kt=kt, rajada_kt="" if m.get("wgst") is None else m.get("wgst"),
+                          lido_em=agora.isoformat()))
+    return saida
+
+
+def coletar_vento_observado(agora: datetime) -> int:
+    """Vento medido nos aeroportos próximos (para comparar com o modelo). Falha nunca derruba a coleta."""
+    try:
+        r = requests.get(URL_METAR, params={"ids": ",".join(AEROPORTOS), "format": "json", "hours": HORAS_METAR}, timeout=30,
+                         headers={"User-Agent": "historico-bercos-tabg (uso pessoal, nao comercial)"})
+        r.raise_for_status()
+        novos = interpretar_metar(r.json(), agora)
+    except Exception as e:
+        print(f"Vento observado indisponível (ignorado): {type(e).__name__}: {e}")
+        return 0
+    ja = set()
+    if ARQ_VENTO_OBS.exists():
+        with ARQ_VENTO_OBS.open(newline="", encoding="utf-8") as f:
+            ja = {(x["estacao"], x["obs_utc"]) for x in csv.DictReader(f)}
+    novos = [x for x in novos if (x["estacao"], x["obs_utc"]) not in ja]
+    if novos:
+        novo = not ARQ_VENTO_OBS.exists()
+        with ARQ_VENTO_OBS.open("a", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=CAMPOS_VENTO_OBS, extrasaction="ignore")
+            if novo:
+                w.writeheader()
+            w.writerows(sorted(novos, key=lambda x: (x["obs_utc"], x["estacao"])))
+    print(f"Vento observado (METAR): {len(novos)} informe(s) novo(s).")
+    return len(novos)
+
+
 def main() -> int:
     agora = datetime.now(TZ).replace(microsecond=0)
     try:
@@ -171,6 +216,7 @@ def main() -> int:
                 w.writerows(prev)
     print(f"Tempo: {len(linhas)} ponto(s) gravado(s).")
     coletar_chuva_observada(agora)
+    coletar_vento_observado(agora)
     return 0
 
 

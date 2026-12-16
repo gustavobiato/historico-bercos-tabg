@@ -104,10 +104,25 @@ def horaria(ev: list[tuple[datetime, float]], ano: int):
 
 
 def main() -> None:
-    pdf = sys.argv[1]
-    ano = int(sys.argv[2]) if len(sys.argv) > 2 else 2026
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    estrito = "--estrito" in sys.argv            # sai com erro (sem gravar nada) se houver qualquer aviso ou contagem implausível
+    pdf = args[0]
+    ano = int(args[1]) if len(args) > 1 else 2026
     ev, avisos = extrair(pdf, ano)
     avisos += validar(ev)
+    if estrito:
+        meses = {t.month for t, _ in ev if t.year == ano}
+        if len(meses) != 12:
+            avisos.append(f"meses encontrados: {sorted(meses)}")
+        if not 1350 <= len(ev) <= 1600:
+            avisos.append(f"quantidade implausível de extremos: {len(ev)}")
+        if ev and not (-0.6 <= min(a for _, a in ev) and max(a for _, a in ev) <= 1.8):
+            avisos.append("alturas fora da faixa esperada (-0,6 a 1,8 m)")
+        if avisos:
+            print("AVISOS (modo estrito, nada foi gravado):")
+            for a in avisos[:40]:
+                print(" -", a)
+            sys.exit(1)
     DIR.mkdir(exist_ok=True)
     with open(DIR / f"mare_extremos_{ano}.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["data_hora", "altura_m", "tipo"])

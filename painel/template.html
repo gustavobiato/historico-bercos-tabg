@@ -396,20 +396,20 @@ footer.fontes p { margin: 4px 0 0; }
       <div class="sub" id="tQuando"></div>
       <div class="horas" id="tCards" style="margin-top:8px"></div>
       <div class="zoomrow" id="zoomT" style="margin-top:12px"></div>
-      <h3 style="margin:16px 0 4px;font-size:14px">Vento e rajada (nós) · passado (modelo) e previsão</h3>
+      <h3 style="margin:16px 0 4px;font-size:14px">Vento e rajada (nós) · modelo e previsão × medido nos aeroportos SBRJ e SBGL (METAR)</h3>
       <div id="tVento"></div>
       <h3 style="margin:16px 0 4px;font-size:14px">Altura de onda (m) · passado (modelo) e previsão</h3>
       <div id="tOnda"></div>
       <h3 style="margin:16px 0 4px;font-size:14px">Chuva (mm/h) · modelo e previsão (barras) × medida no pluviômetro (linha laranja, mm na última hora)</h3>
       <div id="tChuva"></div>
-      <div class="legenda"><span><i style="background:var(--warning-text);height:3px"></i>Chuva medida (Alerta Rio) · patamares: atenção ≥ 25 mm/h, alarmante ≥ 50 mm/h</span><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Chuva prevista</span><span><i style="background:var(--series-1)"></i>Chuva modelada (passado)</span><span>Pontilhado horizontal = 20 e 25 nós · o balão mostra também km/h</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
+      <div class="legenda"><span><i style="background:#7c3aed;height:3px"></i>Vento medido SBRJ</span><span><i style="background:#0e7490;height:3px"></i>Vento medido SBGL</span><span><i style="background:var(--warning-text);height:3px"></i>Chuva medida (Alerta Rio) · patamares: atenção ≥ 25 mm/h, alarmante ≥ 50 mm/h</span><span><i style="background:var(--series-1);height:3px"></i>Vento · onda</span><span><i style="background:var(--text-secondary);height:3px"></i>Rajada</span><span><i style="background:var(--series-1-soft);outline:1.5px dashed var(--series-1);outline-offset:-1.5px"></i>Chuva prevista</span><span><i style="background:var(--series-1)"></i>Chuva modelada (passado)</span><span>Pontilhado horizontal = 20 e 25 nós · o balão mostra também km/h</span><span>Tracejado = previsão do modelo · linha vermelha = agora · arraste para mover, botões ou Ctrl+roda para zoom</span></div>
       <p class="sub" style="white-space:normal;margin:8px 0 0">Valores de modelo (Open-Meteo.com, CC BY 4.0), não de sensor local: rajada e umidade costumam divergir de estações. Passado = análise horária do modelo (3 dias); previsão de 7 dias, que perde precisão com o prazo. As leituras "agora" são gravadas a cada coleta em data/tempo_atual.csv.</p>
     </section>
     <section class="panel">
       <h2>Sobre estes dados</h2>
       <p class="sub" style="white-space:normal;margin:0">Previsão astronômica da Tábua de Marés do CHM para a estação Porto do Rio de Janeiro – Ilha Fiscal (UTC−3). Os valores entre os extremos da tábua são interpolados por meia-cosseno. Vento, pressão e ressaca podem alterar a maré real, e o TABG fica mais para dentro da baía que a estação.</p>
     </section>
-    <footer class="fontes"><b>Origem dos dados</b><ul><li>Maré: <b>Marinha do Brasil – CHM</b>, Tábua de Marés (estação Porto do Rio de Janeiro – Ilha Fiscal).</li><li>Vento, rajada, onda, chuva, corrente e temperaturas (Ilha Fiscal e Ilha d'Água): <b>Open-Meteo.com</b> (CC BY 4.0), valores de modelo, não de sensor local.</li><li>Chuva medida (linha laranja no gráfico de chuva): pluviômetro <b>Ilha do Governador</b>, <b>Sistema Alerta Rio – Prefeitura do Rio de Janeiro</b>, acumulado de 15 min e 1 h, atualizado a cada coleta.</li></ul></footer>
+    <footer class="fontes"><b>Origem dos dados</b><ul><li>Maré: <b>Marinha do Brasil – CHM</b>, Tábua de Marés (estação Porto do Rio de Janeiro – Ilha Fiscal).</li><li>Vento, rajada, onda, chuva, corrente e temperaturas (Ilha Fiscal e Ilha d'Água): <b>Open-Meteo.com</b> (CC BY 4.0), valores de modelo, não de sensor local.</li><li>Vento medido (linhas roxa e azul-petróleo no gráfico de vento): METAR/SPECI dos aeroportos <b>SBRJ (Santos Dumont)</b> e <b>SBGL (Galeão)</b>, via <b>NOAA Aviation Weather Center</b>; vento médio em nós, medido em solo aberto, não no berço.</li><li>Chuva medida (linha laranja no gráfico de chuva): pluviômetro <b>Ilha do Governador</b>, <b>Sistema Alerta Rio – Prefeitura do Rio de Janeiro</b>, acumulado de 15 min e 1 h, atualizado a cada coleta.</li></ul></footer>
   </div>
 
 </div>
@@ -475,6 +475,7 @@ $("#barra").innerHTML = barraAtual
 // ------------------------------------------------------------ maré (tábua do CHM, Ilha Fiscal)
 const TEMPO = (DADOS.tempo || []).map(r => ({ t: +dt(r[0]), ponto: r[1], v: r.slice(2).map(x => x === "" ? null : +x) }));
 const OBS_CHUVA = (DADOS.chuva_obs || []).map(r => ({ t: +dt(r[0]), est: r[1], m15: r[3] === "" ? null : +r[3], h01: r[4] === "" ? null : +r[4] }));
+const OBS_VENTO = (DADOS.vento_obs || []).map(r => ({ est: r[0], t: +new Date(r[1].replace("Z", ":00Z")), dir: r[2] === "" ? null : +r[2], kt: +r[3], g: r[4] === "" ? null : +r[4] }));
 const PREV = (DADOS.previsao || []).map(r => ({ t: +dt(r[1] + ":00-03:00"), ponto: r[0], v: r.slice(2).map(x => x === "" ? null : +x) }));
 // PREV.v: 0 vento,1 rajada,2 chuva,3 onda,4 período,5 corrente
 // índices de v: 0 temp,1 umid,2 vento,3 dir,4 rajada,5 pressão,6 chuva,7 onda,8 período,9 dir onda,10 corrente,11 temp mar
@@ -1233,7 +1234,9 @@ function desenhaTempo() {
   const passado = pvTodos.filter(r => r.t <= +AGORA), futuro = pvTodos.filter(r => r.t >= +AGORA - 36e5);
   const sP = (arr, i) => arr.filter(r => r.v[i] !== null).map(r => [r.t, r.v[i]]);
   linhasTempo($("#tVento"), [{ nome: "Vento", cor: A, pts: nos(sP(passado, 0)) }, { nome: "Rajada", cor: B, pts: nos(sP(passado, 1)) },
-    { nome: "Vento (prev.)", cor: A, trac: true, pts: nos(sP(futuro, 0)) }, { nome: "Rajada (prev.)", cor: B, trac: true, pts: nos(sP(futuro, 1)) }], "nós", $("#zoomT"),
+    { nome: "Vento (prev.)", cor: A, trac: true, pts: nos(sP(futuro, 0)) }, { nome: "Rajada (prev.)", cor: B, trac: true, pts: nos(sP(futuro, 1)) },
+    { nome: "SBRJ medido", cor: "#7c3aed", pts: OBS_VENTO.filter(o => o.est === "SBRJ").map(o => [o.t, o.kt]) },
+    { nome: "SBGL medido", cor: "#0e7490", pts: OBS_VENTO.filter(o => o.est === "SBGL").map(o => [o.t, o.kt]) }], "nós", $("#zoomT"),
     [{ v: 20, rot: "20 nós", cor: "var(--warning-text)" }, { v: 25, rot: "25 nós", cor: "var(--critical)" }], true);
   linhasTempo($("#tOnda"), [{ nome: "Onda", cor: A, pts: sP(passado, 3) }, { nome: "Onda (prev.)", cor: A, trac: true, pts: sP(futuro, 3) }], "m", document.createElement("div"));
   barrasChuva($("#tChuva"), pvTodos.filter(r => r.v[2] !== null).map(r => ({ t: r.t, mm: r.v[2] })), OBS_CHUVA);

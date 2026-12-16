@@ -1,0 +1,58 @@
+name: Tábua de marés (CHM)
+
+# Baixa a tábua do CHM (Marinha do Brasil) para Porto do Rio de Janeiro - Ilha Fiscal,
+# converte (ferramentas/mare_tabua.py) e grava data/mare_*_<ano>.csv. Só grava se a leitura passar
+# na validação estrita (12 meses, extremos alternados, quantidade e alturas plausíveis).
+on:
+  workflow_dispatch:
+    inputs:
+      ano:
+        description: "Ano da tábua"
+        default: "2027"
+      url:
+        description: "URL do PDF (vazio = Ilha Fiscal 2027 publicada pelo CHM)"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coleta-praticagem
+  cancel-in-progress: false
+
+jobs:
+  tabua:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pdfplumber requests beautifulsoup4 websockets
+
+      - name: Baixar a tábua
+        env:
+          ANO: ${{ inputs.ano }}
+          URL_PDF: ${{ inputs.url }}
+        run: |
+          URL="${URL_PDF:-https://www.marinha.mil.br/chm/sites/www.marinha.mil.br.chm/files/dados_de_mare/40%20-%20PORTO%20DO%20R.%20DE%20JANEIRO%20-%20I%20FISCAL%20%28EST.%20DO%20R%20DE%20JANEIRO%29%20-%202027%20-%2020102026_0.pdf}"
+          curl -fsSL --retry 3 -A "Mozilla/5.0 (historico-bercos-tabg)" -o /tmp/tabua.pdf "$URL"
+          ls -l /tmp/tabua.pdf
+          head -c 4 /tmp/tabua.pdf | grep -q "%PDF"
+
+      - name: Converter (modo estrito)
+        env:
+          ANO: ${{ inputs.ano }}
+        run: python ferramentas/mare_tabua.py /tmp/tabua.pdf "$ANO" --estrito
+
+      - name: Gerar painel e publicar
+        env:
+          ANO: ${{ inputs.ano }}
+        run: |
+          python gerar_painel.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data docs
+          git commit -m "Tábua de marés CHM $ANO (Ilha Fiscal)" || exit 0
+          git pull --rebase -X theirs && git push

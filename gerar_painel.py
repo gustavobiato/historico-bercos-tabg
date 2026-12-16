@@ -2,7 +2,7 @@
 
 import json
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -57,6 +57,12 @@ def main() -> None:
         corte_c = (agora - timedelta(days=7)).isoformat()
         chuva_obs = [[r["lido_em"], r["estacao"], r["hora"], r["m15"], r["h01"]]
                      for r in coletor.ler_csv(arq_c) if r["lido_em"] >= corte_c]
+    vento_obs = []
+    arq_v = coletor.DIR_DADOS / "vento_observado.csv"
+    if arq_v.exists():
+        corte_v = (agora - timedelta(days=7)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        vento_obs = [[r["estacao"], r["obs_utc"], r["dir"], r["vento_kt"], r["rajada_kt"]]
+                     for r in coletor.ler_csv(arq_v) if r["obs_utc"] >= corte_v]
     prev = []
     arq_p = coletor.DIR_DADOS / "tempo_previsao.csv"
     if arq_p.exists():
@@ -82,6 +88,7 @@ def main() -> None:
         "mare": mare,
         "tempo": tempo,
         "chuva_obs": chuva_obs,
+        "vento_obs": vento_obs,
         "ais": ais,
         "ais_periodos": ais_per[-300:],
         "previsao": prev,
