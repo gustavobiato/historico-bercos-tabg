@@ -40,7 +40,7 @@ def extrair(pdf_path: str, ano: int) -> tuple[list[tuple[datetime, float]], list
                     hora = "".join(k["text"] for k in chs if k["x0"] < xh + 17)
                     alt = "".join(k["text"] for k in chs if k["x0"] >= xh + 17)
                     if len(hora) == 4 and hora.isdigit() and alt:
-                        evs.append((top, hora, float(alt)))
+                        evs.append((top, hora, float(alt.replace(",", "."))))
                 # marcadores de dia ("01", "17"...) – ficam em outra camada de coordenadas
                 marc = sorted((w["top"], int(w["text"])) for w in palavras
                               if w["text"].isdigit() and len(w["text"]) == 2
@@ -60,6 +60,59 @@ def extrair(pdf_path: str, ano: int) -> tuple[list[tuple[datetime, float]], list
                         avisos.append(f"data inválida {ano}-{mes}-{dia} {hora}")
                         continue
                     eventos.append((t, alt))
+    eventos.sort()
+    return eventos, avisos
+
+
+def extrair_palavras(pdf_path: str, ano: int) -> tuple[list[tuple[datetime, float]], list[str]]:
+    """Layout das tábuas de 2027: cada dia é um número de 2 dígitos + dia da semana, seguidos dos pares HORA ALT(m)
+    (altura com vírgula decimal). Algumas linhas vêm com os caracteres soltos, então monta-se tudo a partir dos
+    caracteres e a linha do dia é definida pelo marcador de dia (que pode estar ~2 pt abaixo da 1ª linha de eventos)."""
+    import re
+    from bisect import bisect_right
+    avisos, eventos = [], []
+    re_alt = re.compile(r"^-?\d,\d\d$")
+    with pdfplumber.open(pdf_path) as pdf:
+        for p, pag in enumerate(pdf.pages):
+            xs = sorted({round(w["x0"]) for w in pag.extract_words() if w["text"] == "HORA"})
+            for c, xh in enumerate(xs):
+                mes = p * 4 + c // 2 + 1
+                chars = [k for k in pag.chars if xh - 20 <= k["x0"] < xh + 46 and 108 < k["top"] < 785 and k["text"] in "0123456789,-"]
+                # marcadores de dia: 2 dígitos à esquerda da coluna HORA
+                lin_marc = defaultdict(list)
+                for k in chars:
+                    if k["x0"] < xh - 5 and k["text"].isdigit():
+                        lin_marc[round(k["top"] / 2)].append(k)
+                marc = sorted((min(k["top"] for k in v), int("".join(x["text"] for x in sorted(v, key=lambda x: x["x0"]))))
+                              for v in lin_marc.values() if len(v) == 2)
+                if not marc:
+                    avisos.append(f"p{p+1} col{c+1}: sem marcadores de dia")
+                    continue
+                limites = [t - 4 for t, _ in marc]
+                # linhas de eventos: agrupa por altura (tolerância 1,2 pt)
+                ev_chars = sorted((k for k in chars if k["x0"] >= xh - 5), key=lambda k: k["top"])
+                linhas, atual = [], []
+                for k in ev_chars:
+                    if atual and k["top"] - atual[-1]["top"] > 1.2:
+                        linhas.append(atual); atual = []
+                    atual.append(k)
+                if atual:
+                    linhas.append(atual)
+                for ln in linhas:
+                    ln.sort(key=lambda k: k["x0"])
+                    hora = "".join(k["text"] for k in ln if k["x0"] < xh + 17)
+                    alt = "".join(k["text"] for k in ln if k["x0"] >= xh + 17)
+                    if not (len(hora) == 4 and hora.isdigit() and re_alt.match(alt)):
+                        avisos.append(f"mês {mes}: linha ilegível {hora!r} {alt!r}")
+                        continue
+                    i = bisect_right(limites, ln[0]["top"]) - 1
+                    if i < 0:
+                        avisos.append(f"mês {mes}: evento antes do 1º dia ({hora})")
+                        continue
+                    try:
+                        eventos.append((datetime(ano, mes, marc[i][1], int(hora[:2]), int(hora[2:]), tzinfo=TZ), float(alt.replace(",", "."))))
+                    except ValueError:
+                        avisos.append(f"data inválida {ano}-{mes}-{marc[i][1]} {hora}")
     eventos.sort()
     return eventos, avisos
 
@@ -109,8 +162,15 @@ def main() -> None:
     pdf = args[0]
     ano = int(args[1]) if len(args) > 1 else 2026
     ev, avisos = extrair(pdf, ano)
+    if not ev or any("sem marcadores de dia" in a for a in avisos):      # layout sem as coordenadas do modelo de 2026
+        ev, avisos = extrair_palavras(pdf, ano)
     avisos += validar(ev)
     if estrito:
+        # Extremos que não alternam (patamares/duplos picos que a própria tábua publica; 2026 tem 15) são só informativos
+        info = [a for a in avisos if a.startswith("não alterna")]
+        avisos = [a for a in avisos if not a.startswith("não alterna")]
+        if len(info) > 40:
+            avisos.append(f"muitos extremos sem alternância: {len(info)}")
         meses = {t.month for t, _ in ev if t.year == ano}
         if len(meses) != 12:
             avisos.append(f"meses encontrados: {sorted(meses)}")
@@ -123,6 +183,7 @@ def main() -> None:
             for a in avisos[:40]:
                 print(" -", a)
             sys.exit(1)
+        print(f"Informativo: {len(info)} extremo(s) sem alternância preamar/baixa-mar, como publicados na tábua.")
     DIR.mkdir(exist_ok=True)
     with open(DIR / f"mare_extremos_{ano}.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f); w.writerow(["data_hora", "altura_m", "tipo"])
