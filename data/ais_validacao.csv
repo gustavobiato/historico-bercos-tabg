@@ -1,7 +1,7 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
 PP-1,sem sinal,JAG LEELA,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PP-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 08/12 02:15; a leitura parado de 08/12 00:00 não vale mais.
-PS-1,confirmado,DALMA,DALMA,9439773,7,2026-12-17T00:45:39-03:00,2026-12-16T22:15:27-03:00,,4 leitura(s) AIS do navio no berço.
-PS-2,confirmado,SOUTHERN XANTIS,SOUTHERN XANTIS,9883493,6.3,2026-12-16T22:30:33-03:00,2026-12-16T08:45:28-03:00,,28 leitura(s) AIS do navio no berço.
+PS-1,confirmado,DALMA,DALMA,9439773,7,2026-12-17T01:00:50-03:00,2026-12-16T22:15:27-03:00,,5 leitura(s) AIS do navio no berço.
+PS-2,confirmado,SOUTHERN XANTIS,SOUTHERN XANTIS,9883493,6.3,2026-12-17T01:00:50-03:00,2026-12-16T08:45:28-03:00,,29 leitura(s) AIS do navio no berço.
 PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-17T00:30:34-03:00,2026-11-29T10:44:03-03:00,,607 leitura(s) AIS do navio no berço.
 I COMPRIDA,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 09/12 06:00; a leitura parado de 09/12 05:30 não vale mais.
