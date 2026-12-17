@@ -166,3 +166,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-16T17:45:24-03:00,9439773_E_2026-12-16T21:00,DALMA,E,alteração de dado,cal,"9,00","7,00"
 2026-12-16T18:08:41-03:00,9492000_E_2026-12-17T06:30,ANGRA DOS REIS,E,reprogramação (adiada),pob_final,2026-12-17T06:30:00-03:00,2026-12-17T08:00:00-03:00
 2026-12-16T20:30:28-03:00,9439773_E_2026-12-16T21:00,DALMA,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI"
+2026-12-16T23:29:52-03:00,9439773_E_2026-12-16T21:00,DALMA,E,saiu da lista,situacao_lista,na lista,saiu da lista
