@@ -168,3 +168,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-16T20:30:28-03:00,9439773_E_2026-12-16T21:00,DALMA,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI"
 2026-12-16T23:39:51-03:00,9439773_E_2026-12-16T21:00,DALMA,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-17T04:45:22-03:00,9492000_E_2026-12-17T06:30,ANGRA DOS REIS,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
+2026-12-17T10:30:31-03:00,9492000_E_2026-12-17T06:30,ANGRA DOS REIS,E,saiu da lista,situacao_lista,na lista,saiu da lista
