@@ -170,3 +170,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-17T04:45:22-03:00,9492000_E_2026-12-17T06:30,ANGRA DOS REIS,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-12-17T10:30:31-03:00,9492000_E_2026-12-17T06:30,ANGRA DOS REIS,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-17T18:30:37-03:00,9883493_S_2026-12-18T11:00,SOUTHERN XANTIS,S,nova manobra,pob_final,,2026-12-18T11:00:00-03:00
+2026-12-18T07:00:49-03:00,9883493_S_2026-12-18T11:00,SOUTHERN XANTIS,S,alteração de dado,cal,"8,50","7,00"
