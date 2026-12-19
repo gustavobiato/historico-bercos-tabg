@@ -186,3 +186,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-19T12:15:48-03:00,9568184_S_2026-12-20T04:30,JAG LEELA,S,nova manobra,pob_final,,2026-12-20T04:30:00-03:00
 2026-12-19T13:00:35-03:00,9476812_E_2026-12-19T17:00,CHARLINE,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, SAAM CHILE"
 2026-12-19T15:30:33-03:00,9476812_E_2026-12-19T17:00,CHARLINE,E,alteração de dado,cal,"8,00","7,70"
+2026-12-19T18:45:30-03:00,9476812_E_2026-12-19T17:00,CHARLINE,E,saiu da lista,situacao_lista,na lista,saiu da lista
