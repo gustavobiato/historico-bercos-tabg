@@ -181,3 +181,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-19T00:45:41-03:00,9342384_E_2026-12-19T09:30,ISABELLA KOSAN,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, SAAM CHILE"
 2026-12-19T07:30:34-03:00,9492000_S_2026-12-19T05:30,ANGRA DOS REIS,S,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-19T08:00:37-03:00,9342384_E_2026-12-19T09:30,ISABELLA KOSAN,E,alteração de dado,cal,"6,30","6,20"
+2026-12-19T12:00:51-03:00,9342384_E_2026-12-19T09:30,ISABELLA KOSAN,E,saiu da lista,situacao_lista,na lista,saiu da lista
