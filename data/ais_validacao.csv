@@ -1,7 +1,7 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
 PP-1,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 16/12 05:30; a leitura parado de 16/12 05:00 não vale mais.
 PP-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 08/12 02:15; a leitura parado de 08/12 00:00 não vale mais.
-PS-1,confirmado,DALMA,DALMA,9439773,7,2026-12-20T04:30:32-03:00,2026-12-16T22:15:27-03:00,,70 leitura(s) AIS do navio no berço.
+PS-1,confirmado,DALMA,DALMA,9439773,7,2026-12-20T04:45:30-03:00,2026-12-16T22:15:27-03:00,,71 leitura(s) AIS do navio no berço.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 18/12 11:15; a leitura parado de 18/12 11:00 não vale mais.
 PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-20T04:30:32-03:00,2026-11-29T10:44:03-03:00,,689 leitura(s) AIS do navio no berço.
 I COMPRIDA,sem sinal,ISABELLA KOSAN,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
