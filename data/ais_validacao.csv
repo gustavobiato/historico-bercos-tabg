@@ -3,5 +3,5 @@ PP-1,sem sinal,JAG LEELA,,,,,,,Sem leitura AIS recente de navio parado neste ber
 PP-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 08/12 02:15; a leitura parado de 08/12 00:00 não vale mais.
 PS-1,sem sinal,DALMA,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 18/12 11:15; a leitura parado de 18/12 11:00 não vale mais.
-PG-2,sem sinal,EXPERIENCE,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
+PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-20T03:30:35-03:00,2026-11-29T10:44:03-03:00,,685 leitura(s) AIS do navio no berço.
 I COMPRIDA,sem sinal,ISABELLA KOSAN,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
