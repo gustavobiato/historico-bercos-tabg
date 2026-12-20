@@ -1,6 +1,6 @@
 berco,navio,imo,entrada_pob,saida_pob,horas_atracado,tempo_tipo,ais_atracou_em,ais_antes_visto_em,manobra_entrada_min,faixa_entrada_min,ais_saiu_em,manobra_saida_min,status_ais
 PP-1,MADRE DE DEUS,9492050,2026-12-20T17:30:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
-PP-2,CHARLINE,9476812,2026-12-20T10:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
+PP-2,CHARLINE,9476812,2026-12-20T10:00:00-03:00,,,parcial (em andamento),2026-12-20T13:30:36-03:00,2026-12-20T05:00:40-03:00,211,510,,,coerente
 I COMPRIDA,ISABELLA KOSAN,9342384,2026-12-19T09:30:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
 PP-2,ANGRA DOS REIS,9492000,2026-12-17T08:00:00-03:00,2026-12-19T05:30:00-03:00,45.5,completo,,,,,,,sem AIS
 PS-1,DALMA,9439773,2026-12-16T21:00:00-03:00,,,parcial (em andamento),2026-12-16T22:15:27-03:00,2026-12-16T22:00:33-03:00,75,15,,,coerente
