@@ -195,3 +195,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-20T09:45:30-03:00,9492050_E_2026-12-20T17:30,MADRE DE DEUS,E,nova manobra,pob_final,,2026-12-20T17:30:00-03:00
 2026-12-20T14:00:56-03:00,9492050_E_2026-12-20T17:30,MADRE DE DEUS,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-12-20T14:15:29-03:00,9476812_M_2026-12-20T10:00,CHARLINE,M,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-20T19:45:25-03:00,9492050_E_2026-12-20T17:30,MADRE DE DEUS,E,saiu da lista,situacao_lista,na lista,saiu da lista
