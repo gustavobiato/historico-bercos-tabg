@@ -1,7 +1,7 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
-PP-1,divergente,,MADRE DE DEUS,9492050,8.5,2026-12-22T00:00:37-03:00,2026-11-29T11:15:25-03:00,,"Painel indica berço livre, mas o AIS vê um navio parado."
+PP-1,divergente,,MADRE DE DEUS,9492050,8.5,2026-12-22T00:15:32-03:00,2026-11-29T11:15:25-03:00,,"Painel indica berço livre, mas o AIS vê um navio parado."
 PP-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 21/12 22:45; a leitura parado de 21/12 22:15 não vale mais.
 PS-1,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 21/12 19:45; a leitura parado de 21/12 19:15 não vale mais.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 18/12 11:15; a leitura parado de 18/12 11:00 não vale mais.
-PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-21T23:30:38-03:00,2026-11-29T10:44:03-03:00,,735 leitura(s) AIS do navio no berço.
+PG-2,confirmado,EXPERIENCE,EXPERIENCE,9638525,12,2026-12-22T00:15:32-03:00,2026-11-29T10:44:03-03:00,,736 leitura(s) AIS do navio no berço.
 I COMPRIDA,saiu,ISABELLA KOSAN,ISABELLA KOSAN,9342384,6.3,2026-12-21T14:15:31-03:00,2026-12-21T14:15:31-03:00,2026-12-21T19:30:36-03:00,O AIS viu o navio fora do berço; a praticagem ainda o mantém no berço.
