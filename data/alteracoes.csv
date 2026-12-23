@@ -225,3 +225,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-22T11:15:30-03:00,9492062_E_2026-12-22T07:00,RIO GRANDE,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-22T12:30:34-03:00,9292773_M_2026-12-22T13:30,ALESSANDRO VOLTA,M,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-12-22T15:00:35-03:00,9292773_M_2026-12-22T13:30,ALESSANDRO VOLTA,M,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-23T18:00:35-03:00,9492062_S_2026-12-24T05:00,RIO GRANDE,S,nova manobra,pob_final,,2026-12-24T05:00:00-03:00
