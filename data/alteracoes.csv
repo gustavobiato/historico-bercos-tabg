@@ -238,3 +238,5 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-24T01:15:27-03:00,9292773_M_2026-12-24T09:00,ALESSANDRO VOLTA,M,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-12-24T04:30:33-03:00,9492062_S_2026-12-24T05:00,RIO GRANDE,S,alteração de dado,cal,"8,50","8,60"
 2026-12-24T07:45:31-03:00,9598268_E_2026-12-24T11:00,EAGLE PARANA,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
+2026-12-24T10:15:30-03:00,9492062_S_2026-12-24T05:00,RIO GRANDE,S,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-24T10:15:30-03:00,9292773_M_2026-12-24T09:00,ALESSANDRO VOLTA,M,saiu da lista,situacao_lista,na lista,saiu da lista

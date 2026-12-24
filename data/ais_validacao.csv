@@ -4,4 +4,4 @@ PP-2,sem sinal,PACIFIC JASPER,,,,,,,Sem leitura AIS recente de navio parado nest
 PS-1,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 21/12 19:45; a leitura parado de 21/12 19:15 não vale mais.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 18/12 11:15; a leitura parado de 18/12 11:00 não vale mais.
 PG-2,sem sinal,EXPERIENCE,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
-I COMPRIDA,livre confirmado,,,,,,,,
+I COMPRIDA,sem sinal,,,,,,,,A última leitura parado (23/12 04:32) é anterior à saída registrada pela Praticagem (24/12 09:00); ainda sem leitura posterior.
