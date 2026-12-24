@@ -1,5 +1,5 @@
 berco,status,navio_painel,navio_ais,imo_ais,calado_ais,visto_em,desde_ais,saida_ais,detalhe
-PP-1,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 22/12 00:30; a leitura parado de 22/12 00:15 não vale mais.
+PP-1,sem sinal,EAGLE PARANA,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PP-2,sem sinal,PACIFIC JASPER,,,,,,,Sem leitura AIS recente de navio parado neste berço (cobertura AIS limitada).
 PS-1,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 21/12 19:45; a leitura parado de 21/12 19:15 não vale mais.
 PS-2,livre confirmado,,,,,,,,O AIS viu o navio sair do berço às 18/12 11:15; a leitura parado de 18/12 11:00 não vale mais.
