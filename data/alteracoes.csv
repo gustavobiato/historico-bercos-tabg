@@ -242,3 +242,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-24T10:15:30-03:00,9292773_M_2026-12-24T09:00,ALESSANDRO VOLTA,M,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-24T12:15:27-03:00,9268679_E_2026-12-24T14:00,FORTE DE SAO MARCOS,E,alteração de dado,cal,"6,10","6,20"
 2026-12-24T13:00:39-03:00,9268679_E_2026-12-24T14:00,FORTE DE SAO MARCOS,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE"
+2026-12-24T13:45:29-03:00,9598268_E_2026-12-24T11:00,EAGLE PARANA,E,saiu da lista,situacao_lista,na lista,saiu da lista
