@@ -244,3 +244,5 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-24T13:00:39-03:00,9268679_E_2026-12-24T14:00,FORTE DE SAO MARCOS,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, ARTHUR, SAAM CHILE"
 2026-12-24T13:45:29-03:00,9598268_E_2026-12-24T11:00,EAGLE PARANA,E,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-24T16:45:25-03:00,9268679_E_2026-12-24T14:00,FORTE DE SAO MARCOS,E,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-25T09:30:32-03:00,9788552_M_2026-12-25T13:00,PACIFIC JASPER,M,reprogramação (adiada),pob_final,2026-12-25T13:00:00-03:00,2026-12-25T21:00:00-03:00
+2026-12-25T09:30:32-03:00,9598268_S_2026-12-25T22:00,EAGLE PARANA,S,reprogramação (adiada),pob_final,2026-12-25T22:00:00-03:00,2026-12-26T03:30:00-03:00
