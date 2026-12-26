@@ -263,3 +263,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-26T10:00:35-03:00,9788552_M_2026-12-25T13:00,PACIFIC JASPER,M,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-26T12:30:31-03:00,9268679_M_2026-12-26T16:30,FORTE DE SAO MARCOS,M,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-12-26T13:00:34-03:00,9453884_M_2026-12-26T05:30,MILTON SANTOS,M,saiu da lista,situacao_lista,na lista,saiu da lista
+2026-12-26T14:45:29-03:00,9268679_M_2026-12-26T16:30,FORTE DE SAO MARCOS,M,alteração de dado,cal,"7,00","6,90"
