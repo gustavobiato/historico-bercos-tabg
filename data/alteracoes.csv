@@ -270,3 +270,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-26T17:45:28-03:00,9309215_S_2026-12-28T07:30,SAN ANDRES IV,S,reprogramação (adiada),pob_final,2026-12-28T07:30:00-03:00,2026-12-29T06:30:00-03:00
 2026-12-26T17:45:28-03:00,9268681_E_2026-12-28T12:30,FORTE DE COPACABANA,E,nova manobra,pob_final,,2026-12-28T12:30:00-03:00
 2026-12-26T17:45:28-03:00,9492050_E_2026-12-28T17:30,MADRE DE DEUS,E,nova manobra,pob_final,,2026-12-28T17:30:00-03:00
+2026-12-26T18:15:26-03:00,9268679_M_2026-12-26T16:30,FORTE DE SAO MARCOS,M,saiu da lista,situacao_lista,na lista,saiu da lista
