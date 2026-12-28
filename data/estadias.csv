@@ -1,7 +1,7 @@
 berco,navio,imo,entrada_pob,saida_pob,horas_atracado,tempo_tipo,ais_atracou_em,ais_antes_visto_em,manobra_entrada_min,faixa_entrada_min,ais_saiu_em,manobra_saida_min,status_ais
 PP-2,P. TOKYO,1057206,2026-12-28T09:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
 PS-2,SAN ANDRES IV,9309215,2026-12-28T06:00:00-03:00,2026-12-29T06:30:00-03:00,24.5,completo,,,,,,,sem AIS
-I COMPRIDA,FORTE DE COPACABANA,9268681,2026-12-27T13:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
+I COMPRIDA,FORTE DE COPACABANA,9268681,2026-12-27T13:00:00-03:00,2026-12-29T05:00:00-03:00,40.0,completo,,,,,,,sem AIS
 PP-1,MILTON SANTOS,9453884,2026-12-26T05:30:00-03:00,2026-12-28T15:30:00-03:00,58.0,completo,,,,,,,sem AIS
 PS-1,ISABELLA M II,9836440,2026-12-25T13:00:00-03:00,,,parcial (em andamento),,,,,,,sem AIS
 I COMPRIDA,FORTE DE SAO MARCOS,9268679,2026-12-24T14:00:00-03:00,2026-12-26T16:30:00-03:00,50.5,completo,,,,,,,sem AIS
