@@ -289,3 +289,5 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-28T16:45:27-03:00,9492050_E_2026-12-28T17:30,MADRE DE DEUS,E,voltou à lista,situacao_lista,saiu da lista,na lista
 2026-12-28T16:45:27-03:00,9492050_E_2026-12-28T17:30,MADRE DE DEUS,E,reprogramação (adiada),pob_final,2026-12-28T17:30:00-03:00,2026-12-29T09:00:00-03:00
 2026-12-28T17:24:49-03:00,9763045_E_2026-12-29T12:00,MANTA ANADOLU,E,nova manobra,pob_final,,2026-12-29T12:00:00-03:00
+2026-12-28T17:45:28-03:00,9763045_E_2026-12-29T12:00,MANTA ANADOLU,E,reprogramação (adiada),pob_final,2026-12-29T12:00:00-03:00,2026-12-29T13:30:00-03:00
+2026-12-28T17:45:28-03:00,9453884_S_2026-12-28T10:00,MILTON SANTOS,S,saiu da lista,situacao_lista,na lista,saiu da lista
