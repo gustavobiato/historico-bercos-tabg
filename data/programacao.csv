@@ -1,4 +1,5 @@
 id,navio,imo,movimento,berco,situacao,pob_inicial,pob_final,deslocamento_min,n_reprogramacoes,saiu_da_lista_em,lista_apos_pob_min,ais_evento_em,ais_apos_pob_min,reb_designados,reb_vistos,reb_primeira,reb_ultima,reb_status
+9763045_E_2026-12-29T12:00,MANTA ANADOLU,9763045,E,I COMPRIDA,programada,2026-12-29T12:00:00-03:00,2026-12-29T12:00:00-03:00,0,0,,,,,0,,,,
 9492050_E_2026-12-28T17:30,MADRE DE DEUS,9492050,E,PP-1,programada,2026-12-28T17:30:00-03:00,2026-12-29T09:00:00-03:00,930,1,,,,,4,,,,
 9309215_S_2026-12-28T07:30,SAN ANDRES IV,9309215,S,PS-2,programada,2026-12-28T07:30:00-03:00,2026-12-29T07:00:00-03:00,1410,2,,,,,0,,,,
 9268681_M_2026-12-29T05:00,FORTE DE COPACABANA,9268681,M,I COMPRIDA,programada,2026-12-29T05:00:00-03:00,2026-12-29T05:00:00-03:00,0,0,,,,,0,,,,
