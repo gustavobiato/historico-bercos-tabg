@@ -1,6 +1,6 @@
 id,navio,imo,movimento,berco,situacao,pob_inicial,pob_final,deslocamento_min,n_reprogramacoes,saiu_da_lista_em,lista_apos_pob_min,ais_evento_em,ais_apos_pob_min,reb_designados,reb_vistos,reb_primeira,reb_ultima,reb_status
 9763045_E_2026-12-29T12:00,MANTA ANADOLU,9763045,E,I COMPRIDA,programada,2026-12-29T12:00:00-03:00,2026-12-29T14:00:00-03:00,120,2,,,,,0,,,,
-9492050_E_2026-12-28T17:30,MADRE DE DEUS,9492050,E,PP-1,programada,2026-12-28T17:30:00-03:00,2026-12-29T09:00:00-03:00,930,1,,,,,4,,,,
+9492050_E_2026-12-28T17:30,MADRE DE DEUS,9492050,E,PP-1,programada,2026-12-28T17:30:00-03:00,2026-12-29T09:00:00-03:00,930,1,,,,,4,0,,,sem leitura AIS dos rebocadores
 9309215_S_2026-12-28T07:30,SAN ANDRES IV,9309215,S,PS-2,realizada (provável),2026-12-28T07:30:00-03:00,2026-12-29T07:00:00-03:00,1410,2,2026-12-29T08:30:36-03:00,91,,,2,0,,,sem leitura AIS dos rebocadores
 9268681_M_2026-12-29T05:00,FORTE DE COPACABANA,9268681,M,I COMPRIDA,realizada (provável),2026-12-29T05:00:00-03:00,2026-12-29T05:00:00-03:00,0,0,2026-12-29T06:00:39-03:00,61,,,4,0,,,sem leitura AIS dos rebocadores
 9453884_S_2026-12-28T10:00,MILTON SANTOS,9453884,S,PP-1,realizada (provável),2026-12-28T10:00:00-03:00,2026-12-28T15:30:00-03:00,330,1,2026-12-28T17:33:08-03:00,123,,,4,0,,,sem leitura AIS dos rebocadores
