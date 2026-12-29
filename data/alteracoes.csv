@@ -294,3 +294,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-28T18:00:37-03:00,9763045_E_2026-12-29T12:00,MANTA ANADOLU,E,reprogramação (adiada),pob_final,2026-12-29T13:30:00-03:00,2026-12-29T14:00:00-03:00
 2026-12-28T22:30:28-03:00,9268681_M_2026-12-29T05:00,FORTE DE COPACABANA,M,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-12-29T00:00:36-03:00,9309215_S_2026-12-28T07:30,SAN ANDRES IV,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM CHILE"
+2026-12-29T06:15:31-03:00,9268681_M_2026-12-29T05:00,FORTE DE COPACABANA,M,saiu da lista,situacao_lista,na lista,saiu da lista
