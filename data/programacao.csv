@@ -1,6 +1,6 @@
 id,navio,imo,movimento,berco,situacao,pob_inicial,pob_final,deslocamento_min,n_reprogramacoes,saiu_da_lista_em,lista_apos_pob_min,ais_evento_em,ais_apos_pob_min,reb_designados,reb_vistos,reb_primeira,reb_ultima,reb_status
 9499888_E_2026-12-31T13:00,RECIFE KNUTSEN,9499888,E,PP-1,programada,2026-12-31T13:00:00-03:00,2026-12-31T13:00:00-03:00,0,0,,,,,4,,,,
-9492050_S_2026-12-31T11:00,MADRE DE DEUS,9492050,S,PP-1,programada,2026-12-31T11:00:00-03:00,2026-12-31T11:00:00-03:00,0,0,,,,,4,,,,
+9492050_S_2026-12-31T11:00,MADRE DE DEUS,9492050,S,PP-1,programada,2026-12-31T11:00:00-03:00,2026-12-31T11:00:00-03:00,0,0,,,,,4,0,,,sem leitura AIS dos rebocadores
 1057206_M_2026-12-30T20:00,P. TOKYO,1057206,M,PP-2,realizada (provável),2026-12-30T20:00:00-03:00,2026-12-31T08:00:00-03:00,720,1,2026-12-31T09:00:53-03:00,61,,,4,0,,,sem leitura AIS dos rebocadores
 9763045_E_2026-12-29T12:00,MANTA ANADOLU,9763045,E,I COMPRIDA,realizada (provável),2026-12-29T12:00:00-03:00,2026-12-29T14:00:00-03:00,120,2,2026-12-29T17:30:33-03:00,211,,,4,0,,,sem leitura AIS dos rebocadores
 9492050_E_2026-12-28T17:30,MADRE DE DEUS,9492050,E,PP-1,realizada (confirmada pela saída),2026-12-28T17:30:00-03:00,2026-12-29T09:00:00-03:00,930,1,2026-12-29T11:15:32-03:00,136,,,4,0,,,sem leitura AIS dos rebocadores
