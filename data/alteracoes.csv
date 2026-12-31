@@ -306,3 +306,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-31T07:00:53-03:00,1057206_M_2026-12-30T20:00,P. TOKYO,M,alteração de dado,cal,"9,80","9,70"
 2026-12-31T07:15:27-03:00,1057206_M_2026-12-30T20:00,P. TOKYO,M,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2026-12-31T09:00:53-03:00,9492050_S_2026-12-31T11:00,MADRE DE DEUS,S,alteração de dado,cal,"8,60","8,50"
+2026-12-31T09:15:22-03:00,1057206_M_2026-12-30T20:00,P. TOKYO,M,saiu da lista,situacao_lista,na lista,saiu da lista
