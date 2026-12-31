@@ -308,3 +308,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2026-12-31T09:00:53-03:00,9492050_S_2026-12-31T11:00,MADRE DE DEUS,S,alteração de dado,cal,"8,60","8,50"
 2026-12-31T09:15:22-03:00,1057206_M_2026-12-30T20:00,P. TOKYO,M,saiu da lista,situacao_lista,na lista,saiu da lista
 2026-12-31T10:00:37-03:00,9492050_S_2026-12-31T11:00,MADRE DE DEUS,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
+2026-12-31T10:30:30-03:00,9499888_E_2026-12-31T13:00,RECIFE KNUTSEN,E,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
