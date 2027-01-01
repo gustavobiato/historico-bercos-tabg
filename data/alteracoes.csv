@@ -315,3 +315,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2027-01-01T08:00:32-03:00,9836440_S_2027-01-01T12:00,ISABELLA M II,S,saiu da lista,situacao_lista,na lista,saiu da lista
 2027-01-01T14:00:34-03:00,9458157_E_2027-01-01T16:00,GAZ SYNERGY,E,nova manobra,pob_final,,2027-01-01T16:00:00-03:00
 2027-01-01T14:30:29-03:00,9458157_E_2027-01-01T16:00,GAZ SYNERGY,E,rebocadores designados,rebocadores,,"SAAM PARECI, ARTHUR, SAAM CHILE"
+2027-01-01T15:18:05-03:00,9458157_E_2027-01-01T16:00,GAZ SYNERGY,E,saiu da lista,situacao_lista,na lista,saiu da lista
