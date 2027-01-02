@@ -329,3 +329,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2027-01-02T03:00:30-03:00,9763045_S_2027-01-02T08:00,MANTA ANADOLU,S,rebocadores designados,rebocadores,"SAAM PATAXÓ, SAAM PARECI, ARTHUR","SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2027-01-02T06:15:22-03:00,9763045_S_2027-01-02T08:00,MANTA ANADOLU,S,alteração de dado,cal,"9,80","9,90"
 2027-01-02T06:45:23-03:00,9458157_E_2027-01-02T04:30,GAZ SYNERGY,E,saiu da lista,situacao_lista,na lista,saiu da lista
+2027-01-02T07:45:25-03:00,9499888_S_2027-01-02T11:00,RECIFE KNUTSEN,S,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
