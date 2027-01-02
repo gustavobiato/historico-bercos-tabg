@@ -333,3 +333,4 @@ lido_em,id,navio,movimento,tipo,campo,valor_anterior,valor_novo
 2027-01-02T10:00:29-03:00,9763045_S_2027-01-02T08:00,MANTA ANADOLU,S,saiu da lista,situacao_lista,na lista,saiu da lista
 2027-01-02T10:15:38-03:00,1057206_M_2027-01-02T13:00,P. TOKYO,M,rebocadores designados,rebocadores,,"SAAM PATAXÓ, SAAM PARECI, ARTHUR, SAAM CHILE"
 2027-01-02T10:45:23-03:00,1057206_M_2027-01-02T13:00,P. TOKYO,M,alteração de dado,cal,"12,70","11,00"
+2027-01-02T12:45:36-03:00,9499888_S_2027-01-02T11:00,RECIFE KNUTSEN,S,saiu da lista,situacao_lista,na lista,saiu da lista
